@@ -884,6 +884,18 @@ const phKm = (la1, ln1, la2, ln2) => {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 const phM = (km) => km < 1 ? Math.max(10, Math.round(km * 1000 / 10) * 10) + ' M' : km.toFixed(1) + ' KM';
+/* 24.9: when the photos were taken — jogs the memory next to the map */
+const PH_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const phWhen = (c) => {
+  const ts = c.photos.map((p) => p.time).filter((t) => typeof t === 'number');
+  if (!ts.length) return '';
+  const d = new Date(Math.min.apply(null, ts));
+  return d.getUTCDate() + ' ' + PH_MONTHS[d.getUTCMonth()] +
+    (d.getUTCFullYear() !== new Date().getFullYear() ? ' ' + d.getUTCFullYear() : '');
+};
+const phN = (c) => c.photos.length + (c.adopted ? c.adopted.length : 0);
+const phByTime = (c) => c.adopted && c.adopted.length
+  ? ' · ' + c.adopted.length + ' JOINED BY TIME' : '';
 function phRow(p, i, kind, thumb, sub, extra) {
   const already = kind === 'c' && (SAVE_USER
     ? (CTX && CTX.savedSet.has(String(p.id)))
@@ -975,7 +987,26 @@ async function phFlow(files) {
   const { data: pool } = await sb.from('curated_places')
     .select('id, name, area, category, verified, lat, lng')
     .not('lat', 'is', null).limit(1000);
-  const { clusters, loose } = clusterPhotos(metas);
+  const { clusters, loose: loose0 } = clusterPhotos(metas);
+  /* ── 24.9 (Guy's call): time adopts the GPS-less. A photo with no
+     GPS taken within 45 min of a located photo almost surely belongs
+     with it — it joins that cluster's count, honestly labeled, and
+     the user still rules the row. The rest stay in the no-GPS card. ── */
+  const ADOPT_MS = 45 * 60e3;
+  const loose = [];
+  loose0.forEach((m) => {
+    if (typeof m.time !== 'number') { loose.push(m); return; }
+    let best = null, bd = Infinity;
+    clusters.forEach((c) => {
+      c.photos.forEach((p) => {
+        if (typeof p.time !== 'number') return;
+        const d = Math.abs(p.time - m.time);
+        if (d < bd) { bd = d; best = c; }
+      });
+    });
+    if (best && bd <= ADOPT_MS) (best.adopted = best.adopted || []).push(m);
+    else loose.push(m);
+  });
   svCurated = []; svGoogle = [];
   PH = []; phBudget = PH_LOOKUP_CAP;
   const thumbOf = (c) => {
@@ -1000,16 +1031,17 @@ async function phFlow(files) {
       .filter((x) => x.d <= 0.6)
       .sort((a, b) => a.d - b.d).slice(0, 4);
     const k = PH.push({ cluster: c, alts, thumb: thumbOf(c) }) - 1;
+    const w = phWhen(c);
     const sure = alts.length && alts[0].d <= 0.1 && (alts.length === 1 || alts[1].d > 0.25);
     if (sure) {
       nSure++;
       const i = svCurated.push(alts[0].p) - 1;
       html += phRow(alts[0].p, i, 'c', PH[k].thumb,
-        (ph(c.photos.length) + ' · ' + phM(alts[0].d) + ' AWAY').toUpperCase(),
+        (ph(phN(c)) + (w ? ' · ' + w : '') + ' · ' + phM(alts[0].d) + ' AWAY' + phByTime(c)).toUpperCase(),
         '<span class="phx"> · <button type="button" class="svauth phalt" data-c="' + k + '">NOT IT?</button></span>');
     } else if (alts.length) {
       nAsks++;
-      html += phCard(k, c.photos.length, alts.length + ' PLACES NEARBY — PICK YOURS') + phOptions(k, -1);
+      html += phCard(k, phN(c), (w ? w + ' · ' : '') + alts.length + ' PLACES NEARBY — PICK YOURS' + phByTime(c)) + phOptions(k, -1);
     } else asks.push(k);
   });
 
@@ -1018,8 +1050,9 @@ async function phFlow(files) {
   const over = SAVE_USER ? asks.slice(phBudget) : [];
   phBudget -= askNow.length;
   askNow.forEach((k) => {
+    const c = PH[k].cluster, w = phWhen(c);
     html += '<div class="svrow" id="phlk-' + k + '"><img class="phth" alt="" src="' + esc(PH[k].thumb) + '">' +
-      '<span class="n">⟳ Asking what’s here…<span>' + esc((ph(PH[k].cluster.photos.length) + ' · NOT IN THE ATLAS YET').toUpperCase()) + '</span></span></div>';
+      '<span class="n">⟳ Asking what’s here…<span>' + esc((ph(phN(c)) + (w ? ' · ' + w : '') + ' · NOT IN THE ATLAS YET').toUpperCase()) + '</span></span></div>';
   });
   const notes = [];
   if (!SAVE_USER && asks.length) {
@@ -1072,12 +1105,13 @@ async function phFlow(files) {
         try { cands = await phNearby(k); } catch (_) {}
         const el = $('phlk-' + k);
         if (!el) continue;
+        const w = phWhen(PH[k].cluster);
         if (cands.length) {
-          el.outerHTML = phCard(k, PH[k].cluster.photos.length, 'GOOGLE SEES THESE HERE — PICK YOURS') +
+          el.outerHTML = phCard(k, phN(PH[k].cluster), (w ? w + ' · ' : '') + 'GOOGLE SEES THESE HERE — PICK YOURS') +
             '<div class="phgrp">' + phGRows(k, cands) + PH_TYPE_DOOR + '</div>';
         } else {
           el.querySelector('.n').innerHTML = 'Nothing known here<span>' +
-            esc((ph(PH[k].cluster.photos.length) + ' · NOT EVEN GOOGLE HAS A NAME FOR THIS SPOT').toUpperCase()) + '</span>';
+            esc((ph(phN(PH[k].cluster)) + ' · NOT EVEN GOOGLE HAS A NAME FOR THIS SPOT').toUpperCase()) + '</span>';
         }
       }
     };

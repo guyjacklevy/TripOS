@@ -3,6 +3,16 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.9: time joins the matcher
+Guy's call: photos carry when as well as where — use both. A photo
+with no GPS taken within 45 minutes of a located photo now joins that
+photo's cluster, honestly labeled ("3 PHOTOS · 20 NOV · 10 M AWAY ·
+1 JOINED BY TIME") — the no-GPS pile shrinks to the photos that
+truly can't be placed, and the user still rules every row. And every
+photo group now wears its taken-date ("20 NOV"), the thing that jogs
+the memory when four nearby options all look plausible. All
+on-device, no API cost.
+
 ## 29 Nov 2026 — Round 24.8: the photo session is sacred
 Guy's third live test found the big one: typing a place name (via the
 type-it door) wiped the WHOLE photo session — every other pending
