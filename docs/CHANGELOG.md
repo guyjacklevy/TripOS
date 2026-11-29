@@ -3,6 +3,20 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.10: one city, one collection (server)
+Guy found twin collections: "Tel Aviv-Yafo" and "תל אביב-יפו".
+Collections group by the destination string Google hands us at mint
+time, and Google localizes freely — Hebrew for one place, English for
+the next, and even in English it alternates spellings (Tel Aviv-Jaffa
+vs Tel Aviv-Yafo in one response). places-search v15+v16 (edge fn,
+deployed direct): languageCode 'en' pinned on search/nearby/details;
+a known-alias map (Jaffa→Yafo); and a geo-snap on 'add' — a new place
+within ~12 km of an existing destination whose name agrees (prefix or
+two shared leading words) joins it instead of founding a twin. Data
+migrated: the Hebrew-destination place (Herzog) moved into
+tel aviv-yafo (12 places, one collection), the Hebrew-named
+דולפינריום renamed Dolphinarium, and the affected saved rows updated.
+
 ## 29 Nov 2026 — Round 24.9: time joins the matcher
 Guy's call: photos carry when as well as where — use both. A photo
 with no GPS taken within 45 minutes of a located photo now joins that
