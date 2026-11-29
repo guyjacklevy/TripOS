@@ -8,7 +8,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { anonList, anonToggle, anonMap } from './anon-saves.js';
 import { exifMeta } from './exif-lite.js';
-import { clusterPhotos, matchClustersToPlaces } from './photo-match.js';
+import { clusterPhotos } from './photo-match.js';
 
 const cfg = window.TRIPOS_SUPABASE || {};
 const sb = createClient(cfg.url, cfg.anonKey);
@@ -851,14 +851,84 @@ function openSave(src) {
    planner uses. Matched rows reuse the sheet's own save path. ── */
 const PH_LOOKUP_CAP = 10;
 let phUrls = [];
-function phRow(p, i, kind, thumb, sub) {
+let PH = [];        /* per-cluster registry for the pickers */
+let phBudget = 0;   /* live lookups left in this batch */
+const phKm = (la1, ln1, la2, ln2) => {
+  const R = 6371, dLa = (la2 - la1) * Math.PI / 180, dLn = (ln2 - ln1) * Math.PI / 180;
+  const a = Math.sin(dLa / 2) ** 2 +
+    Math.cos(la1 * Math.PI / 180) * Math.cos(la2 * Math.PI / 180) * Math.sin(dLn / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+const phM = (km) => km < 1 ? Math.max(10, Math.round(km * 1000 / 10) * 10) + ' M' : km.toFixed(1) + ' KM';
+function phRow(p, i, kind, thumb, sub, extra) {
   const already = kind === 'c' && (SAVE_USER
     ? (CTX && CTX.savedSet.has(String(p.id)))
     : anonMap().has(String(p.id)));
-  return '<div class="svrow"><img class="phth" alt="" src="' + esc(thumb) + '">' +
-    '<span class="n">' + esc(p.name) + '<span>' + esc(sub) + '</span></span>' +
+  return '<div class="svrow">' + (thumb ? '<img class="phth" alt="" src="' + esc(thumb) + '">' : '') +
+    '<span class="n">' + esc(p.name) + '<span>' + esc(sub) + (extra || '') + '</span></span>' +
     '<button type="button" class="sv1' + (already ? ' done' : '') + '" data-k="' + kind + '" data-i="' + i + '"' +
     (already ? ' disabled' : '') + '>' + (already ? 'On your list ✓' : '⚑ Save') + '</button></div>';
+}
+/* a question card: the photo + WHERE WAS THIS? — the options follow */
+function phCard(k, n, subline) {
+  return '<div class="svrow"><img class="phth" alt="" src="' + esc(PH[k].thumb) + '">' +
+    '<span class="n">Where was this?<span>' + esc((n + ' PHOTO' + (n === 1 ? '' : 'S') + ' · ' + subline).toUpperCase()) + '</span></span></div>';
+}
+/* atlas options for cluster k (skip hides the already-shown pick);
+   signed gets the live door, anonymous gets the honest sign-in line */
+function phOptions(k, skip) {
+  const r = PH[k];
+  let h = '';
+  r.alts.forEach((x, idx) => {
+    if (idx === skip) return;
+    const i = svCurated.push(x.p) - 1;
+    h += phRow(x.p, i, 'c', '',
+      (phM(x.d) + ' AWAY · ' + [x.p.category, String(x.p.area || '').split('/')[0].trim()].filter(Boolean).join(' · ')).toUpperCase());
+  });
+  if (SAVE_USER) {
+    h += '<p class="svnote"><button type="button" class="svauth phask" data-c="' + k + '">' +
+      (h ? 'NONE OF THESE' : 'NOT SURE') + ' — ASK WHAT’S HERE LIVE</button></p>';
+  } else {
+    h += '<p class="svnote"><button type="button" class="svauth phsign">NOT THERE? SIGN IN AND ASK LIVE</button></p>';
+  }
+  return h;
+}
+/* google candidates for cluster k as option rows — never auto-picked */
+function phGRows(k, cands) {
+  let h = '';
+  cands.slice(0, 4).forEach((cand) => {
+    const gi = svGoogle.push(cand) - 1;
+    const d = (typeof cand.lat === 'number' && typeof cand.lng === 'number')
+      ? phM(phKm(PH[k].cluster.lat, PH[k].cluster.lng, cand.lat, cand.lng)) + ' AWAY'
+      : 'FOUND LIVE';
+    h += phRow(cand, gi, 'g', '',
+      (d + ' · ' + String(cand.area || 'not in the atlas yet').split('/')[0].trim()).toUpperCase());
+  });
+  return h;
+}
+async function phNearby(k) {
+  const r = await fetch(cfg.url + '/functions/v1/places-search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey },
+    body: JSON.stringify({ action: 'nearby', lat: PH[k].cluster.lat, lng: PH[k].cluster.lng })
+  });
+  const d = r.ok ? await r.json() : null;
+  return (d && d.candidates) || [];
+}
+async function phAsk(k, btn) {
+  if (phBudget <= 0) {
+    btn.outerHTML = '<span>LOOKUPS SPENT FOR THIS BATCH — PICK THE PHOTOS AGAIN FOR MORE.</span>';
+    return;
+  }
+  phBudget--;
+  btn.disabled = true;
+  btn.textContent = '⟳ ASKING WHAT’S HERE…';
+  let cands = [];
+  try { cands = await phNearby(k); } catch (_) {}
+  track('save_photos_ask', { found: cands.length });
+  const p = btn.closest('p');
+  if (cands.length) { p.insertAdjacentHTML('beforebegin', phGRows(k, cands)); p.remove(); }
+  else btn.outerHTML = '<span>NOTHING KNOWN HERE — NOT EVEN GOOGLE HAS A NAME FOR THIS SPOT.</span>';
 }
 async function phFlow(files) {
   if (!files.length) return;
@@ -877,35 +947,54 @@ async function phFlow(files) {
     .select('id, name, area, category, verified, lat, lng')
     .not('lat', 'is', null).limit(1000);
   const { clusters, loose } = clusterPhotos(metas);
-  const matched = matchClustersToPlaces(clusters, pool || []);
   svCurated = []; svGoogle = [];
+  PH = []; phBudget = PH_LOOKUP_CAP;
   const thumbOf = (c) => {
     const u = URL.createObjectURL(files[c.photos[0].i]);
     phUrls.push(u);
     return u;
   };
   const ph = (n) => n + ' PHOTO' + (n === 1 ? '' : 'S');
+
+  /* ── the check-in grammar (Guy, 29 Nov): GPS names an AREA, not an
+     answer. A cluster saves itself a question only when it is truly
+     unambiguous — within 100 m of ONE atlas place with nothing else
+     inside 250 m, and even then a NOT IT? door stays on the row.
+     Everything else asks WHERE WAS THIS? with the nearby options,
+     and the user rules — exactly like the check-in. ── */
   let html = '';
-  const lookups = [];
-  matched.forEach((m) => {
-    if (m.status === 'atlas') {
-      const i = svCurated.push(m.place) - 1;
-      /* the matcher's note repeats the place name under its own title —
-         "10 m from Single Fin" becomes "10 m away" */
-      html += phRow(m.place, i, 'c', thumbOf(m.cluster), (ph(m.cluster.photos.length) + ' · ' + m.note.split(' from ')[0] + ' away').toUpperCase());
-    } else lookups.push(m);
+  let nSure = 0, nAsks = 0;
+  const asks = [];
+  clusters.forEach((c) => {
+    const alts = (pool || [])
+      .map((p) => ({ p, d: phKm(c.lat, c.lng, p.lat, p.lng) }))
+      .filter((x) => x.d <= 0.6)
+      .sort((a, b) => a.d - b.d).slice(0, 4);
+    const k = PH.push({ cluster: c, alts, thumb: thumbOf(c) }) - 1;
+    const sure = alts.length && alts[0].d <= 0.1 && (alts.length === 1 || alts[1].d > 0.25);
+    if (sure) {
+      nSure++;
+      const i = svCurated.push(alts[0].p) - 1;
+      html += phRow(alts[0].p, i, 'c', PH[k].thumb,
+        (ph(c.photos.length) + ' · ' + phM(alts[0].d) + ' AWAY').toUpperCase(),
+        '<span class="phx"> · <button type="button" class="svauth phalt" data-c="' + k + '">NOT IT?</button></span>');
+    } else if (alts.length) {
+      nAsks++;
+      html += phCard(k, c.photos.length, alts.length + ' PLACES NEARBY — PICK YOURS') + phOptions(k, -1);
+    } else asks.push(k);
   });
-  const nMatched = svCurated.length;
-  const over = lookups.splice(PH_LOOKUP_CAP);
-  if (SAVE_USER) {
-    lookups.forEach((m, k) => {
-      html += '<div class="svrow" id="phlk-' + k + '"><img class="phth" alt="" src="' + esc(thumbOf(m.cluster)) + '">' +
-        '<span class="n">⟳ Asking what’s here…<span>' + esc(ph(m.cluster.photos.length).toUpperCase() + ' · NOT IN THE ATLAS YET') + '</span></span></div>';
-    });
-  }
+
+  /* clusters with nothing in the atlas: the live question, up front */
+  const askNow = SAVE_USER ? asks.slice(0, phBudget) : [];
+  const over = SAVE_USER ? asks.slice(phBudget) : [];
+  phBudget -= askNow.length;
+  askNow.forEach((k) => {
+    html += '<div class="svrow" id="phlk-' + k + '"><img class="phth" alt="" src="' + esc(PH[k].thumb) + '">' +
+      '<span class="n">⟳ Asking what’s here…<span>' + esc((ph(PH[k].cluster.photos.length) + ' · NOT IN THE ATLAS YET').toUpperCase()) + '</span></span></div>';
+  });
   const notes = [];
-  if (!SAVE_USER && lookups.length) {
-    notes.push(lookups.length + ' SPOT' + (lookups.length === 1 ? '' : 'S') +
+  if (!SAVE_USER && asks.length) {
+    notes.push(asks.length + ' SPOT' + (asks.length === 1 ? '' : 'S') +
       ' NOT IN THE ATLAS — <button type="button" class="svauth" id="phAuth">SIGN IN</button> AND THEY’RE LOOKED UP LIVE. (PICK THE PHOTOS AGAIN AFTER — THEY NEVER LEFT YOUR PHONE.)');
   }
   if (over.length) notes.push(over.length + ' MORE UNCOVERED SPOT' + (over.length === 1 ? '' : 'S') + ' — LOOKUPS STOP AT ' + PH_LOOKUP_CAP + ' PER BATCH; SAVE THESE, THEN PICK THE REST AGAIN.');
@@ -913,41 +1002,31 @@ async function phFlow(files) {
   $('svRows').innerHTML = html + notes.map((t) => '<p class="svnote">' + t + '</p>').join('');
   const pa = $('phAuth');
   if (pa) pa.onclick = () => { $('saveSh').classList.remove('on'); openAuth('save-photos'); };
-  const sum = files.length === 1 ? '' : files.length + ' PHOTOS → ' + nMatched + ' PLACE' + (nMatched === 1 ? '' : 'S') + ' MATCHED FROM THE ATLAS.';
-  $('svSt').textContent = nMatched || (SAVE_USER && lookups.length) ? sum : '';
-  if (!nMatched && !lookups.length && !loose.length) $('svSt').textContent = 'NO PLACES FOUND IN THESE — TRY ONES TAKEN OUT AND ABOUT.';
-  track('save_photos', { n: files.length, matched: nMatched, lookups: SAVE_USER ? lookups.length : 0, loose: loose.length, anon: !SAVE_USER });
-  if (SAVE_USER && lookups.length) {
-    /* two workers, same cadence as the planner's import */
-    let done = 0;
-    const lq = lookups.map((m, k) => ({ m, k }));
+  const parts = [];
+  if (nSure) parts.push(nSure + ' MATCHED');
+  if (nAsks + askNow.length) parts.push((nAsks + askNow.length) + ' TO PICK');
+  if (loose.length) parts.push(loose.length + ' WITHOUT LOCATION');
+  $('svSt').textContent = parts.length
+    ? files.length + ' PHOTO' + (files.length === 1 ? '' : 'S') + ' → ' + parts.join(' · ') + '. YOU RULE EVERY ROW.'
+    : (asks.length ? '' : 'NO PLACES FOUND IN THESE — TRY ONES TAKEN OUT AND ABOUT.');
+  track('save_photos', { n: files.length, matched: nSure, picks: nAsks, lookups: askNow.length, loose: loose.length, anon: !SAVE_USER });
+
+  if (askNow.length) {
+    /* two workers, same cadence as the planner's import — results come
+       back as OPTIONS, never as an auto-pick */
+    const lq = askNow.slice();
     const worker = async () => {
       while (lq.length) {
-        const { m, k } = lq.shift();
+        const k = lq.shift();
+        let cands = [];
+        try { cands = await phNearby(k); } catch (_) {}
         const el = $('phlk-' + k);
-        let cand = null;
-        try {
-          const r = await fetch(cfg.url + '/functions/v1/places-search', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey },
-            body: JSON.stringify({ action: 'nearby', lat: m.cluster.lat, lng: m.cluster.lng })
-          });
-          const d = r.ok ? await r.json() : null;
-          cand = d && d.candidates && d.candidates[0];
-        } catch (_) {}
-        done++;
         if (!el) continue;
-        if (cand) {
-          const gi = svGoogle.push(cand) - 1;
-          el.outerHTML = phRow(cand, gi, 'g', el.querySelector('.phth').src,
-            (ph(m.cluster.photos.length) + ' · FOUND LIVE FROM THE GPS'));
+        if (cands.length) {
+          el.outerHTML = phCard(k, PH[k].cluster.photos.length, 'GOOGLE SEES THESE HERE — PICK YOURS') + phGRows(k, cands);
         } else {
           el.querySelector('.n').innerHTML = 'Nothing known here<span>' +
-            esc(ph(m.cluster.photos.length).toUpperCase() + ' · NOT EVEN GOOGLE HAS A NAME FOR THIS SPOT') + '</span>';
-        }
-        if (done === lookups.length) {
-          $('svSt').textContent = files.length + ' PHOTOS → ' + (nMatched + svGoogle.length) +
-            ' PLACE' + (nMatched + svGoogle.length === 1 ? '' : 'S') + ' FOUND.';
+            esc((ph(PH[k].cluster.photos.length) + ' · NOT EVEN GOOGLE HAS A NAME FOR THIS SPOT').toUpperCase()) + '</span>';
         }
       }
     };
@@ -959,6 +1038,22 @@ $('svPhIn').addEventListener('change', () => {
   const fs = Array.from($('svPhIn').files || []);
   $('svPhIn').value = '';
   phFlow(fs).catch(() => { $('svSt').textContent = 'SOMETHING TRIPPED READING THOSE — TRY AGAIN.'; });
+});
+/* the pickers: NOT IT? unfolds the other nearby options; the live door
+   asks google; the anonymous line opens the sign-in sheet */
+$('svRows').addEventListener('click', (e) => {
+  const alt = e.target.closest('.phalt');
+  if (alt) {
+    const k = +alt.getAttribute('data-c');
+    alt.closest('.svrow').insertAdjacentHTML('afterend', phOptions(k, 0));
+    (alt.closest('.phx') || alt).remove();
+    track('save_photos_alt');
+    return;
+  }
+  const ask = e.target.closest('.phask');
+  if (ask) { phAsk(+ask.getAttribute('data-c'), ask); return; }
+  const sg = e.target.closest('.phsign');
+  if (sg) { $('saveSh').classList.remove('on'); openAuth('save-photos'); }
 });
 
 /* Round 24: the share-sheet door teaches itself once — only the lines

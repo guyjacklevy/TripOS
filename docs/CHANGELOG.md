@@ -3,6 +3,22 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.5: photos ask, never guess (the check-in grammar)
+Guy's phone test caught it: two photos, two WRONG places — GPS names
+an area, not an answer, exactly the lesson the check-in taught. The
+photo matcher now rules nothing by itself: a cluster saves itself a
+question only when truly unambiguous (within 100 m of ONE atlas place
+with nothing else inside 250 m), and even then the row carries a
+"NOT IT?" door that unfolds the other nearby options. Everything else
+asks "WHERE WAS THIS?" with up to four nearby options, each wearing
+its distance ("10 M AWAY · FOOD · ULUWATU") — one tap on the right
+one saves it. Live lookups come back the same way: google's
+candidates as options to pick from, never an auto-pick. Every group
+ends in a live door ("NONE OF THESE — ASK WHAT'S HERE LIVE", budget
+10 per batch) or, anonymous, the honest sign-in line. Proof from the
+rebuild: the spot the old code confidently called "Single Fin" has
+Suluban Beach 60 m and Delpi Cafe 70 m away — now it asks.
+
 ## 29 Nov 2026 — Round 24.4: the nudge after the first save
 The round's last piece: right after a save lands ("KEPT — IT'S ON TOP
 OF YOUR SHELF"), one extra line — "NEXT TIME, SKIP THE TYPING — SAVE
