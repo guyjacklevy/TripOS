@@ -3,6 +3,20 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 29: the nearest café beats the famous hotel
+The photo lookup's last known weakness: Google's Nearby Search ranks
+by popularity, so the hotel tower outranked the café you sat in.
+places-search v17–v20 (tuned live, three probe rounds): nearby now
+ranks by DISTANCE (nearest first — the right answer for a photo's
+GPS point), fetches 10 and returns up to 8; junk POIs are filtered
+by their real types (locksmiths, parking lots, bike-share docks,
+offices — the first filter missed because Google tags 'service' as
+a generic, caught by probing the live types); and a venue's room-type
+spam (six "Sweet Orange Pondok - Suite…" rows) collapses to one.
+Verified at two live points: Ubud now leads with the café; the Tel
+Aviv strip's locksmith, bike docks and parking lot are gone and the
+restaurant is on the list.
+
 ## 29 Nov 2026 — Round 28: a collection is everywhere you've been
 Guy's ruling on the parked question: the saves-vs-check-ins split is
 plumbing, not product. Collections now hold everywhere you've SAVED
