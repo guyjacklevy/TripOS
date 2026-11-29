@@ -3,6 +3,19 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.2: the share path lands in daylight
+Guy phone-tested 24.1 ("everything works amazingly") with one catch:
+sharing from Google Maps via the iOS Shortcut landed on /app/save —
+still the old cosmic brand. Repainted: /app/save now wears the same
+daylight tokens as the home (paper, ink, green, Nunito + mono), with
+the bar (dot · Prevoya · YOUR SHELF →), white place rows with the
+round ⚑ flag, the floating keep-bar as a daylight pill, and the save
+ceremony's photo breath over a soft dark scrim. The machinery
+(save-catcher.js — curated-first ladder, link parsing, share/shortcut
+arrivals, anon buffering) is untouched; only the room changed. Copy
+kept word-for-word, "your list" → "your shelf" in the sub-line to
+match the home's language.
+
 ## 29 Nov 2026 — Round 24.1: the save sheet eats anything
 Guy's verdict after testing Round 23: the loop holds, but the save verb
 is too thin — three capture paths exist (Maps share, photos, check-in)

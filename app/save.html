@@ -6,42 +6,119 @@
   <title>Save a place — Prevoya</title>
   <meta name="description" content="The fastest way to save a place you discover.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0a0a14">
+  <meta name="theme-color" content="#faf6ee">
   <link rel="manifest" href="/app/manifest.json">
   <link rel="apple-touch-icon" href="/shared/brand/icon-192.png">
   <link rel="icon" href="/shared/brand/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/shared/tripos.css">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=JetBrains+Mono:wght@500&display=swap">
+  <style>
+    /* ── Round 24.2: the share path lands in daylight — same tokens as /app/ ── */
+    :root{
+      --paper:#faf6ee; --ink:#23231e; --green:#0d7a5e; --amber:#b06c0a;
+      --line:#e4ddcf; --card:#fff; --soft:#8a8373; --dim:#5d574b;
+      --teal:var(--green); /* save-catcher.js paints inline var(--teal) links */
+      --body:'Nunito',system-ui,sans-serif; --mono:'JetBrains Mono',monospace;
+    }
+    *{box-sizing:border-box;margin:0}
+    html{-webkit-text-size-adjust:100%}
+    body{background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.5;
+      min-height:100svh;padding-bottom:110px}
+    a{color:var(--green)}
+
+    .bar{display:flex;align-items:center;gap:9px;padding:14px 18px;border-bottom:1px solid var(--line);
+      position:sticky;top:0;background:var(--paper);z-index:10}
+    .dot{width:10px;height:10px;border-radius:50%;background:var(--green);flex:none}
+    .bar .b{font-weight:900;font-size:1.02rem;color:var(--ink);text-decoration:none}
+    .bar .shelf{margin-left:auto;font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;
+      color:var(--green);font-weight:700;text-decoration:none;padding:8px 0}
+
+    .wrap{max-width:560px;margin:0 auto;padding:26px 18px 0}
+    .kick{font-family:var(--mono);font-size:.56rem;letter-spacing:.14em;color:var(--green)}
+    h1{font-size:1.68rem;font-weight:900;line-height:1.15;margin-top:8px;text-wrap:balance}
+    .sub{margin-top:10px;font-size:.92rem;color:var(--dim)}
+
+    .sv-form{display:flex;gap:8px;margin-top:18px}
+    .auth-input{flex:1;min-width:0;background:var(--card);border:1.5px solid var(--line);border-radius:999px;
+      padding:0 16px;min-height:48px;font-family:var(--body);font-size:.94rem;color:var(--ink)}
+    .auth-input:focus{outline:2px solid rgba(13,122,94,.4)}
+    .log-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;
+      border-radius:999px;background:#1c1c18;color:var(--paper);font-weight:800;font-size:.9rem;border:0;
+      cursor:pointer;font-family:var(--body)}
+    .log-btn:active{transform:scale(.96)}
+
+    .auth-status{margin:14px 0 0;font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;
+      color:var(--soft);min-height:1em;line-height:1.9}
+    .pulse-note{margin:12px 0 0;font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;
+      color:var(--soft);line-height:1.9}
+    .pulse-note a{font-weight:700}
+
+    /* rows painted by save-catcher.js — class names are its contract */
+    .sv-row{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--card);
+      border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+    .sv-row-main{min-width:0;font-size:.9rem;font-weight:800}
+    .sv-row-sub{display:block;font-family:var(--mono);font-weight:500;font-size:.52rem;
+      letter-spacing:.05em;color:var(--soft);margin-top:3px}
+    .place-verified{color:var(--green);margin-left:5px;font-size:.8rem}
+    .gps-save{margin-left:auto;flex:none;width:44px;height:44px;display:inline-flex;align-items:center;
+      justify-content:center;border-radius:50%;border:1.5px solid rgba(13,122,94,.4);background:none;
+      color:var(--green);cursor:pointer}
+    .gps-save:active{transform:scale(.92)}
+    .gps-save.on{background:var(--green);border-color:var(--green);color:#fff}
+    .gps-save:disabled{opacity:.55}
+
+    /* the keep bar — painted by save-catcher.js */
+    .save-bar{position:fixed;left:14px;right:14px;bottom:14px;z-index:20;display:flex;align-items:center;
+      gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;
+      padding:9px 10px 9px 18px;box-shadow:0 10px 28px rgba(40,30,10,.16);max-width:532px;margin:0 auto}
+    .sb-count{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+      font-family:var(--mono);font-size:.58rem;letter-spacing:.06em;color:var(--dim)}
+    .btn.btn-primary{margin-left:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;
+      min-height:40px;padding:0 16px;border-radius:999px;background:var(--green);color:#fff;
+      font-weight:800;font-size:.82rem;text-decoration:none;font-family:var(--body)}
+    .btn.btn-primary:active{transform:scale(.96)}
+
+    .sh-foot{margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
+    .sh-foot p{font-family:var(--mono);font-size:.54rem;letter-spacing:.08em;color:var(--soft);line-height:1.9}
+    .sh-foot a{font-weight:700}
+
+    /* the save ceremony — the photo breath (Guy's pick 9 Nov), in daylight */
+    .sv-breath{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;padding:24px;background:rgba(35,35,30,.56);opacity:0;
+      transition:opacity .45s;pointer-events:none}
+    .sv-breath.show{opacity:1}
+    .sv-breath img{width:min(78vw,340px);aspect-ratio:1;object-fit:cover;border-radius:18px;
+      box-shadow:0 18px 50px rgba(0,0,0,.35)}
+    .svb-name{color:#fff;font-weight:900;font-size:1.28rem;margin-top:16px;text-align:center}
+    .svb-sub{font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;color:rgba(255,255,255,.78);margin-top:7px}
+  </style>
 </head>
 <body>
-  <div class="cosmos"></div>
-  <div class="wrap" style="max-width:560px">
-    <nav class="nav">
-      <a class="brand" href="/"><img src="/shared/brand/logo-mark.svg" width="28" height="28" alt="Prevoya" class="nav-mark">Prevoya</a>
-      <a class="nav-cta" href="/app/">my places</a>
-    </nav>
+  <header class="bar">
+    <span class="dot"></span><a class="b" href="/">Prevoya</a>
+    <a class="shelf" href="/app/">YOUR SHELF →</a>
+  </header>
 
-    <header class="sv-head">
-      <p class="cx-reveal-kicker">// SAVE A PLACE</p>
-      <h1 class="sv-h">Caught something good?</h1>
-      <p class="sec-context">Type a name, or paste a Google Maps link or any text with the place in it. It lands in your list with real context.</p>
-    </header>
+  <main class="wrap">
+    <p class="kick">⚑ SAVE A PLACE</p>
+    <h1>Caught something good?</h1>
+    <p class="sub">Type a name, or paste a Google Maps link or any text with the place in it. It lands on your shelf with real context.</p>
 
-    <form class="log-form add-form sv-form" id="svForm">
+    <form class="sv-form" id="svForm">
       <input class="auth-input" id="svInput" type="text" maxlength="300"
         placeholder="place name, or paste a link…" autocomplete="off" autofocus>
-      <button class="btn btn-primary log-btn" type="submit">find it</button>
+      <button class="log-btn" type="submit">Find</button>
     </form>
     <p class="auth-status" id="svStatus" role="status"></p>
     <div id="svResults"></div>
 
     <div class="save-bar" id="saveBar" hidden></div>
 
-    <footer class="sh-foot" style="margin-top:28px">
-      <p class="sec-context" id="svShortcut">On iPhone? <a href="https://www.icloud.com/shortcuts/3c5e0f48dade4f3f9d7830f1e1a53ea0" style="color:var(--teal)">Add the “Save to Prevoya” shortcut</a> and send places here straight from the share sheet.</p>
+    <footer class="sh-foot">
+      <p id="svShortcut">ON IPHONE? <a href="https://www.icloud.com/shortcuts/3c5e0f48dade4f3f9d7830f1e1a53ea0">ADD THE “SAVE TO PREVOYA” SHORTCUT</a> AND SEND PLACES HERE STRAIGHT FROM THE SHARE SHEET.</p>
     </footer>
-  </div>
+  </main>
 
-  <!-- the save ceremony — the photo breath (brand pivot, Guy's pick 9 Nov) -->
   <div class="sv-breath" id="svBreath" hidden aria-hidden="true"></div>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
