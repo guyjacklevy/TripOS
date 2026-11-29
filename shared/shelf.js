@@ -794,7 +794,7 @@ async function svSearch(q) {
 async function svSave(btn, kind, i) {
   btn.disabled = true;
   btn.textContent = 'Saving…';
-  const fail = (t) => { btn.disabled = false; btn.textContent = '⚑ Save'; $('svSt').textContent = t; };
+  const fail = (t) => { btn.disabled = false; btn.textContent = '⚑ Save'; $('svSt').textContent = t; return false; };
   let p = kind === 'c' ? svCurated[i] : null;
   if (kind === 'g') {
     /* the live door mints the curated row first */
@@ -808,6 +808,9 @@ async function svSave(btn, kind, i) {
       p = d && d.place;
     } catch (_) {}
     if (!p) return fail('COULDN’T ADD THAT ONE — TRY AGAIN.');
+    /* 24.12: the minted curated row replaces the raw candidate, so an
+       UNDO knows the row id */
+    svGoogle[i] = p;
   }
   if (!p) return fail('');
   if (SAVE_USER) {
@@ -843,6 +846,7 @@ async function svSave(btn, kind, i) {
   /* the shelf re-boots quietly: the save appears in This week */
   if (SAVE_USER) bootSigned(SAVE_USER).catch(() => {});
   else bootAnon();
+  return true;
 }
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') document.querySelectorAll('.shw.on').forEach((w) => w.classList.remove('on'));
@@ -1082,8 +1086,10 @@ async function phFlow(files) {
     });
   }
   /* 24.8: the whole photo session lives in ONE node — searches and
-     sheet reopens move it, never destroy it */
-  $('svRows').innerHTML = '<div id="phSession">' + html + notes.map((t) => '<p class="svnote">' + t + '</p>').join('') + '</div>';
+     sheet reopens move it, never destroy it. 24.12: it ends on YOUR
+     word — the Done door clears the batch */
+  $('svRows').innerHTML = '<div id="phSession">' + html + notes.map((t) => '<p class="svnote">' + t + '</p>').join('') +
+    '<button type="button" class="svwdoor phdone">✓ Done with these photos<span>CLEARS THE LIST — EVERYTHING YOU SAVED IS ON THE SHELF</span></button></div>';
   const pa = $('phAuth');
   if (pa) pa.onclick = () => { $('saveSh').classList.remove('on'); openAuth('save-photos'); };
   const parts = [];
@@ -1132,7 +1138,7 @@ $('svPhIn').addEventListener('change', () => {
 });
 /* the pickers: NOT IT? unfolds the other nearby options; the live door
    asks google; the anonymous line opens the sign-in sheet */
-$('svRows').addEventListener('click', (e) => {
+$('svRows').addEventListener('click', async (e) => {
   const alt = e.target.closest('.phalt');
   if (alt) {
     const k = +alt.getAttribute('data-c');
@@ -1145,6 +1151,44 @@ $('svRows').addEventListener('click', (e) => {
   if (ask) { phAsk(+ask.getAttribute('data-c'), ask); return; }
   const sg = e.target.closest('.phsign');
   if (sg) { $('saveSh').classList.remove('on'); openAuth('save-photos'); return; }
+  /* 24.12: WRONG ONE? UNDO — the save is taken back and the options
+     return exactly as they were */
+  const un = e.target.closest('.phundo');
+  if (un) {
+    const grp = un.closest('.phgrp');
+    const u = (grp && grp._undo) || {};
+    const p = u.kind === 'c' ? svCurated[u.i] : svGoogle[u.i];
+    if (!grp || !p) return;
+    un.disabled = true;
+    un.textContent = 'UNDOING…';
+    let failed = false;
+    if (SAVE_USER) {
+      const { error } = await sb.from('places').delete()
+        .eq('user_id', SAVE_USER.id).eq('curated_place_id', p.id);
+      failed = !!error;
+    } else {
+      anonToggle({ id: p.id, name: p.name, area: p.area, category: p.category });
+    }
+    if (failed) { un.disabled = false; un.textContent = '⚠ COULDN’T UNDO — TRY AGAIN'; return; }
+    grp.innerHTML = grp._snap || '';
+    track('save_photos_undo');
+    if (SAVE_USER) bootSigned(SAVE_USER).catch(() => {});
+    else bootAnon();
+    return;
+  }
+  /* 24.12: the explicit finish — the batch clears, the shelf keeps */
+  const dn = e.target.closest('.phdone');
+  if (dn) {
+    phUrls.forEach((x) => { try { URL.revokeObjectURL(x); } catch (_) {} });
+    phUrls = []; PH = [];
+    const ps = $('phSession');
+    if (ps) ps.remove();
+    $('svSt').textContent = 'ALL DONE — EVERYTHING YOU SAVED IS ON TOP OF YOUR SHELF.';
+    try { $('svWays').hidden = false; $('svwSetup').hidden = true; } catch (_) {}
+    try { document.querySelector('#saveSh .sh').scrollTop = 0; } catch (_) {}
+    track('save_photos_done');
+    return;
+  }
   /* 24.8 (Guy's test): TYPE IT stays IN PLACE — an inline search opens
      right where the photo is, and the rest of the session survives */
   const tp = e.target.closest('.phtype');
@@ -1221,20 +1265,24 @@ $('shelfGrid').addEventListener('click', (e) => {
 $('invSave').addEventListener('click', () => openSave('empty'));
 $('saveSh').addEventListener('click', (e) => { if (e.target === $('saveSh')) $('saveSh').classList.remove('on'); });
 $('svForm').addEventListener('submit', (e) => { e.preventDefault(); svSearch($('svIn').value); });
-$('svRows').addEventListener('click', (e) => {
+/* 24.12: fold a photo group down to one chosen row */
+function phFold(grp, row) {
+  let top = row;
+  while (top.parentElement && top.parentElement !== grp) top = top.parentElement;
+  Array.from(grp.children).forEach((el) => { if (el !== top) el.remove(); });
+  if (top !== row) Array.from(top.children).forEach((el) => { if (el !== row) el.remove(); });
+}
+$('svRows').addEventListener('click', async (e) => {
   const b = e.target.closest('.sv1');
   if (!b || b.disabled || b.classList.contains('phtype')) return;
+  const row = b.closest('.svrow');
+  const grp = b.closest('.phgrp');
   /* 24.11: tapping an already-saved option ANSWERS the question — the
      group folds to the chosen row; outside a group it just says so */
   if (b.classList.contains('done')) {
-    const row = b.closest('.svrow');
-    const grp = b.closest('.phgrp');
     track('save_photos_already', { grouped: !!grp });
     if (grp) {
-      let top = row;
-      while (top.parentElement && top.parentElement !== grp) top = top.parentElement;
-      Array.from(grp.children).forEach((el) => { if (el !== top) el.remove(); });
-      if (top !== row) Array.from(top.children).forEach((el) => { if (el !== row) el.remove(); });
+      phFold(grp, row);
       grp.insertAdjacentHTML('beforeend',
         '<p class="svnote">✓ THAT’S THE ONE — ALREADY ON YOUR SHELF, NOTHING NEW TO SAVE.</p>');
     } else {
@@ -1242,7 +1290,17 @@ $('svRows').addEventListener('click', (e) => {
     }
     return;
   }
-  svSave(b, b.getAttribute('data-k'), +b.getAttribute('data-i'));
+  /* 24.12 (Guy's test): a save inside a photo group REACTS — the
+     question folds to the pick, with the way back built in */
+  const snap = grp ? grp.innerHTML : null;
+  const ok = await svSave(b, b.getAttribute('data-k'), +b.getAttribute('data-i'));
+  if (ok && grp) {
+    grp._snap = snap;
+    grp._undo = { kind: b.getAttribute('data-k'), i: +b.getAttribute('data-i') };
+    phFold(grp, row);
+    grp.insertAdjacentHTML('beforeend',
+      '<p class="svnote">✓ SAVED — ON TOP OF YOUR SHELF. <button type="button" class="svauth phundo">WRONG ONE? UNDO</button></p>');
+  }
 });
 
 /* ── THE SIGN-IN SHEET (Round 18): the threshold stays in daylight.

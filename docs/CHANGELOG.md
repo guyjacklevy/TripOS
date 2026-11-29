@@ -3,6 +3,16 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.12: the save reacts, the mistake undoes, the batch ends
+Guy's fifth live test, the process notes. A save inside a photo group
+now REACTS: the question folds to the chosen row with "✓ SAVED — ON
+TOP OF YOUR SHELF" — and the way back is built in: "WRONG ONE? UNDO"
+takes the save back (row deleted or anon-buffer untoggled) and the
+options return exactly as they were. And the batch ends on the
+user's word: a "✓ Done with these photos" door at the end of every
+session clears the list (the saves stay on the shelf), brings back
+the ways-in, and scrolls home.
+
 ## 29 Nov 2026 — Round 24.11: answers, not dead buttons; one photo, one door
 Guy's fourth live test. One: "On your list ✓" options in a WHERE WAS
 THIS? question were disabled dead ends — now they're tappable
