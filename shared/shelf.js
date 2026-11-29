@@ -1211,6 +1211,13 @@ async function phFlow(files) {
   }
 }
 $('svwPhotos').addEventListener('click', () => { track('save_photos_open'); $('svPhIn').click(); });
+/* 25.1: the YOU-tab camera-roll door opens the picker HERE — the last
+   door that still jumped worlds for something this world already does */
+$('yPhotos').addEventListener('click', () => {
+  openSave('you-camera-roll');
+  track('save_photos_open', { via: 'you-door' });
+  $('svPhIn').click();
+});
 $('svPhIn').addEventListener('change', () => {
   const fs = Array.from($('svPhIn').files || []);
   $('svPhIn').value = '';
@@ -1693,8 +1700,20 @@ function applyHash() {
     history.replaceState(null, '', location.pathname);
   }
   else { $('youView').hidden = true; showShelf(); }
+  /* 25.1: the bottom bar tells the truth about where you are */
+  try {
+    const you = location.hash === '#you';
+    $('tabShelf').classList.toggle('on', !you);
+    $('tabYou').classList.toggle('on', you);
+  } catch (_) {}
 }
 window.addEventListener('hashchange', applyHash);
+/* 25.1: SHELF is a real tab — home from YOU or any collection */
+$('tabShelf').addEventListener('click', () => {
+  track('tab_shelf');
+  if (location.hash) location.hash = '';
+  else { $('youView').hidden = true; showShelf(); window.scrollTo(0, 0); }
+});
 
 /* ── THE STORY CARD (Round 17.7 · S3): a 9:16 card for one place,
    drawn on canvas in the daylight brand and handed to the OS share

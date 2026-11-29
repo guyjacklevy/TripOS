@@ -3,6 +3,17 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 25.1: the last camera-roll door comes home; SHELF is a real tab
+Two of Guy's catches. The YOU tab's "Camera roll → collection" door
+still jumped to the cosmic planner — built before this world had its
+own photo flow. It now opens the save sheet's photo picker right
+here ("JUST BACK? YOUR PHOTOS FIND THEIR PLACES — RIGHT HERE"); only
+the two genuinely-trip doors still name the planner. And the bottom
+bar's SHELF was an inert you-are-here span from the days the shelf
+was the only view — from YOU or an open collection it did nothing.
+It's a real tab now: it brings you home from anywhere, and the bar
+tells the truth about where you are (SHELF/YOU active states).
+
 ## 29 Nov 2026 — Round 25: your photos become the places' photos
 Guy asked why the shelf wears Google's photos and not his. Because
 photos never left the phone — until now, by one explicit tap. After a

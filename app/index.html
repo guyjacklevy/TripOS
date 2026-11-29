@@ -148,8 +148,9 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
   padding:8px max(16px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));
   background:rgba(250,246,238,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   border-top:1px solid rgba(228,221,207,.7)}
-.tabs a,.tabs span.tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;justify-content:center;
-  font-size:.62rem;font-weight:800;color:var(--soft);text-decoration:none}
+.tabs a,.tabs .tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;justify-content:center;
+  font-size:.62rem;font-weight:800;color:var(--soft);text-decoration:none;
+  background:none;border:0;cursor:pointer;font-family:var(--body);padding:0}
 .tabs .on{color:var(--ink)}
 .tabs i{font-style:normal;font-size:1.05rem}
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:41;
@@ -303,6 +304,7 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
   border:1px solid var(--line);border-radius:13px;padding:13px 14px;text-decoration:none;color:var(--ink);
   box-shadow:0 3px 10px rgba(40,30,10,.07);cursor:pointer;font-family:var(--body);text-align:left}
 .ydoor:active{transform:scale(.985)}
+button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
 .ydoor b{font-size:.88rem;font-weight:900;font-family:var(--body)}
 .ydoor span{display:block;font-family:var(--mono);font-size:.5rem;letter-spacing:.06em;color:var(--soft);margin-top:2px}
 .ydoor .chev{margin-left:auto;color:var(--soft);font-weight:800}
@@ -398,7 +400,9 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
       <div class="ydoors">
         <a class="ydoor em" id="ySign" href="#signin" hidden><span><b>Sign in — keep them forever</b><span>FREE · GOOGLE OR A 6-DIGIT EMAIL CODE · RIGHT HERE</span></span><span class="chev">›</span></a>
         <a class="ydoor" id="yPub" href="#" hidden><span><b>Your public page</b><span>WHAT A STRANGER SEES AT YOUR LINK</span></span><span class="chev">›</span></a>
-        <a class="ydoor em ytrip" href="/app/trip/#you"><span><b>⌲ Camera roll → collection</b><span>JUST BACK? ~2 MINUTES · OPENS THE TRIP PLANNER</span></span><span class="chev">›</span></a>
+        <!-- Round 25.1: the camera-roll flow lives HERE now (24.3) — this
+             door opens the photo picker in this world, no planner jump -->
+        <button type="button" class="ydoor em" id="yPhotos"><span><b>⌲ Camera roll → collection</b><span>JUST BACK? YOUR PHOTOS FIND THEIR PLACES — RIGHT HERE</span></span><span class="chev">›</span></button>
         <a class="ydoor ytrip" href="/app/trip/#today"><span><b>On a trip now</b><span>TODAY · ROUTE · CONCIERGE · OPENS THE TRIP PLANNER</span></span><span class="chev">›</span></a>
         <a class="ydoor ytrip" href="/app/trip/#you"><span><b>Passport, packing & flight prep</b><span>OPENS THE TRIP PLANNER, WHERE THEY ALWAYS WERE</span></span><span class="chev">›</span></a>
       </div>
@@ -415,7 +419,9 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 
 <button type="button" class="fab" id="fabSave">⚑ Save a place</button>
 <nav class="tabs">
-  <span class="tb on"><i>▤</i>SHELF</span>
+  <!-- Round 25.1: SHELF is a real tab — it brings you home from
+       YOU or a collection (it was an inert you-are-here span) -->
+  <button type="button" class="tb on" id="tabShelf"><i>▤</i>SHELF</button>
   <a href="/app/trip/#today" id="tabTrip" hidden><i>◔</i>TRIP</a>
   <a href="/app/trip/#you" id="tabYou"><i>☉</i>YOU</a>
 </nav>
