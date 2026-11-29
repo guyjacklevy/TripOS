@@ -280,17 +280,27 @@ function renderGift(data, token) {
   } else buildStory(ownFrames);
 
   /* ── B · what's inside + the chapters — by area, biggest first; the
-     small areas gather into one last chapter so the contents stay short ── */
+     small areas gather into one last chapter so the contents stay short.
+     R28 (Guy): a link that spans DESTINATIONS chapters by destination —
+     one city, one chapter, never 61 places in one scroll. ── */
+  const capD = (s) => String(s || '').trim().replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase());
+  const multiDest = !DEST &&
+    new Set(places.map((p) => String(p.destination || '').trim().toLowerCase()).filter(Boolean)).size > 1;
   const byArea = new Map();
   places.forEach((p) => {
-    const a = String(p.area || '').trim() || 'More places';
+    const a = multiDest
+      ? (capD(p.destination) || 'More places')
+      : (String(p.area || '').trim() || 'More places');
     if (!byArea.has(a)) byArea.set(a, []);
     byArea.get(a).push(p);
   });
   const areas = [...byArea.entries()].sort((a, b) => b[1].length - a[1].length);
-  const big = areas.filter(([, ps]) => ps.length >= 3).slice(0, 4);
+  const big = multiDest ? areas.slice(0, 8) : areas.filter(([, ps]) => ps.length >= 3).slice(0, 4);
   const tail = areas.filter(([a]) => !big.some(([b]) => b === a));
-  const chapters = big.map(([a, ps]) => ({ id: 'ga-' + a.toLowerCase().replace(/[^a-z0-9]+/g, '-'), title: a, areas: [a], ps }));
+  const chapters = big.map(([a, ps]) => ({
+    id: 'ga-' + a.toLowerCase().replace(/[^a-z0-9]+/g, '-'), title: a,
+    areas: multiDest ? [...new Set(ps.map((p) => String(p.area || '').trim()).filter(Boolean))] : [a], ps
+  }));
   if (tail.length) {
     const ps = tail.reduce((s, [, p]) => s.concat(p), []);
     if (ps.length) chapters.push({

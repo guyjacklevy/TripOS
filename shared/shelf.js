@@ -209,13 +209,30 @@ async function bootSigned(user) {
   const cmap = new Map();
   for (let i = 0; i < ids.length; i += 100) {
     const { data } = await sb.from('curated_places')
-      .select('id, name, destination, photo_name, category, categories').in('id', ids.slice(i, i + 100));
+      .select('id, name, destination, area, photo_name, category, categories').in('id', ids.slice(i, i + 100));
     (data || []).forEach((c) => cmap.set(String(c.id), c));
   }
 
   const own = rows.filter((r) => !r.via_token);
   const received = rows.filter((r) => r.via_token);
   const savedSet = new Set(own.filter((r) => r.curated_place_id).map((r) => String(r.curated_place_id)));
+  /* ── Round 28 (Guy's ruling): a collection IS everywhere you've
+     saved OR been — the save/check-in split is plumbing, not product.
+     Been-to places join their destination's collection as full rows
+     (dated by the visit); they just can't carry a ✎ note until saved. ── */
+  const ckLatest = new Map();
+  cks.forEach((r) => { if (r.place_id) ckLatest.set(String(r.place_id), r.created_at); });
+  const beenOnly = [];
+  beenSet.forEach((id) => {
+    if (savedSet.has(id)) return;
+    const c = cmap.get(id);
+    if (!c) return;
+    beenOnly.push({
+      curated_place_id: id, name: c.name, area: c.area || '',
+      category: c.category, created_at: ckLatest.get(id) || new Date().toISOString(),
+      been_only: true
+    });
+  });
 
   /* composer context — one standing link per collection ('' = legacy) */
   CTX = {
@@ -224,9 +241,9 @@ async function bootSigned(user) {
     dominant: null, destList: []
   };
 
-  /* collections = own saves grouped by destination */
+  /* collections = everywhere you've saved OR been, by destination (R28) */
   const groups = new Map();
-  own.forEach((r) => {
+  const addTo = (r) => {
     const c = cmap.get(String(r.curated_place_id));
     const key = (c && c.destination) ? String(c.destination).toLowerCase() : '—';
     if (!groups.has(key)) groups.set(key, { key, title: (c && c.destination) ? cap(c.destination) : 'More places', items: [], latest: 0, first: Infinity, photo_name: null });
@@ -237,7 +254,9 @@ async function bootSigned(user) {
     if (ts < g.first) g.first = ts;
     if (!g.photo_name && c && c.photo_name) g.photo_name = c.photo_name;
     if (!g.mem && MEM.has(String(r.curated_place_id))) g.mem = MEM.get(String(r.curated_place_id));
-  });
+  };
+  own.forEach(addTo);
+  beenOnly.forEach(addTo);
   const sorted = [...groups.values()].sort((a, b) => b.latest - a.latest);
   const current = sorted[0] || null;
   const rest = sorted.slice(1);
@@ -1558,18 +1577,9 @@ function renderCollection(slug) {
   $('cvGift').hidden = false;
   $('cvGift').onclick = () => openComposer(slug === '—' ? false : slug);
   const been = g.items.filter((r) => CTX.stampSet.has(String(r.curated_place_id))).length;
-  /* Round 27: the honest gap — places you've BEEN TO here that aren't
-     saves (the trip's check-ins) ride with "everything" gifts; name
-     them instead of letting the composer's bigger number confuse */
-  let extraBeen = 0;
-  CTX.stampSet.forEach((id) => {
-    if (CTX.savedSet.has(id)) return;
-    const c = CTX.cmap.get(id);
-    if (c && String(c.destination || '').toLowerCase() === slug) extraBeen++;
-  });
+  /* R28: been-to places ARE in the collection now — one honest count */
   $('cvCt').textContent = g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') +
-    (been ? ' · ✓ BEEN TO ' + been : '') +
-    (extraBeen ? ' · +' + extraBeen + ' BEEN-TO — THEY RIDE IN “EVERYTHING” GIFTS' : '');
+    (been ? ' · ✓ BEEN TO ' + been : '');
   const covers = g.items
     .map((r) => {
       const id = String(r.curated_place_id);
@@ -1606,13 +1616,14 @@ function renderCollection(slug) {
           const fold = items.length > 6 && i >= 5 ? ' hidden' : '';
           /* Round 26: the sender's one-liner lives on the row — and the
              ✎ door writes it (it rides with every gift) */
-          return '<div class="cvpl"' + fold + ' data-rid="' + esc(String(r.id)) + '"><img alt="" loading="lazy"' + pn +
+          /* R28: a been-only row has no places row yet — no ✎ until saved */
+          return '<div class="cvpl"' + fold + (r.id ? ' data-rid="' + esc(String(r.id)) + '"' : '') + '><img alt="" loading="lazy"' + pn +
             ' src="' + esc(mu || catSrc(r.category)) + '">' +
             '<span class="n">' + esc(r.name) +
               '<span>' + esc(String(r.category || '').toUpperCase()) + '</span>' +
               (r.notes ? '<span class="cvq">“' + esc(r.notes) + '”</span>' : '') + '</span>' +
             '<span class="mk' + mk[1] + '">' + mk[0] + '</span>' +
-            '<button type="button" class="cvnote" aria-label="note">✎</button></div>';
+            (r.id ? '<button type="button" class="cvnote" aria-label="note">✎</button>' : '') + '</div>';
         }).join('') +
         (items.length > 6
           ? '<button type="button" class="cvmore">Show ' + (items.length - 5) + ' more in ' + esc(area) + ' ↓</button>'

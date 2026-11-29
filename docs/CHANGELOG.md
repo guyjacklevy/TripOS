@@ -3,6 +3,19 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 28: a collection is everywhere you've been
+Guy's ruling on the parked question: the saves-vs-check-ins split is
+plumbing, not product. Collections now hold everywhere you've SAVED
+OR BEEN — the Bali card goes from a bewildering "4 places" to the
+truth (~150, dated by the visits, wearing the trip's own photos);
+shelf cards, covers, counts and the collection view all agree with
+what gifts ship, and the R27 footnote is gone because the gap is
+gone. Been-only rows just can't carry a ✎ note until saved. And the
+legacy multi-destination gift page stops dumping 61 places in one
+scroll: shared-trip v21 ships each place's destination, and a link
+that spans cities now chapters by city — Bali (50), Tel Aviv-Yafo
+(11) — with each city's areas in the contents.
+
 ## 29 Nov 2026 — Round 27: every number belongs to its collection
 Guy's audit walk found the composer lying about scope. Root causes,
 all fixed: (1) a special case for the LEGACY unscoped link made the
