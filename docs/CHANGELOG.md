@@ -3,6 +3,21 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 25: your photos become the places' photos
+Guy asked why the shelf wears Google's photos and not his. Because
+photos never left the phone — until now, by one explicit tap. After a
+save that came from your photo: "✦ USE YOUR PHOTO" (signed-in). It
+writes a check-in dated by the photo's own taken-at time, shrinks and
+re-encodes the image on-device (all metadata, GPS included, stripped
+— the standing privacy rule), uploads it to the private memories
+bucket, and the place wears it everywhere: the This-week lane,
+collection covers, the collection view — and the GIFT pages, which
+already preferred own photos (the old planner's pipeline; zero server
+changes needed). The photo-dated check-in also marks the place
+✓ BEEN honestly. UNDO takes the photo off along with the save.
+Bonus: the 14 Bali stamp photos from the old planner surface on the
+shelf immediately — they were waiting in the same pipeline.
+
 ## 29 Nov 2026 — Round 24.12: the save reacts, the mistake undoes, the batch ends
 Guy's fifth live test, the process notes. A save inside a photo group
 now REACTS: the question folds to the chosen row with "✓ SAVED — ON

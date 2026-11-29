@@ -38,6 +38,12 @@ function ago(ts) {
 }
 const monthLbl = (ts) => new Date(ts).toLocaleDateString('en-US', { month: 'short' }).toUpperCase() + ' ’' + String(new Date(ts).getFullYear()).slice(2);
 
+/* ── ROUND 25: YOUR photos lead. A place you saved from your own photo
+   can wear that photo — shelf, covers, collection, and the gift pages
+   (which already prefer own photos). MEM maps curated place id → a
+   signed URL of the latest photo YOU put on it. ── */
+let MEM = new Map();
+
 /* ── google place photos, display-time (same contract as /g and /s) ── */
 const GUR = new Map();
 async function resolvePhotos(names) {
@@ -106,7 +112,9 @@ async function claimAnon(user) {
 
 /* ── render pieces ── */
 function weekRow(it) {
-  const img = it.photo_name
+  const img = it.mem
+    ? '<img alt="" src="' + esc(it.mem) + '">'
+    : it.photo_name
     ? '<img alt="" data-pn="' + esc(it.photo_name) + '" src="' + esc(catSrc(it.category)) + '">'
     : (it.category && CAT_FILE[it.category]
       ? '<img alt="" src="' + esc(catSrc(it.category)) + '">'
@@ -118,7 +126,9 @@ function weekRow(it) {
 const slugOf = (key) => encodeURIComponent(key === '—' ? 'more' : key);
 const keyOf = (slug) => { const d = decodeURIComponent(slug); return d === 'more' ? '—' : d; };
 function coverCard(g) {
-  const img = g.photo_name
+  const img = g.mem
+    ? '<img alt="" src="' + esc(g.mem) + '">'
+    : g.photo_name
     ? '<img alt="" data-pn="' + esc(g.photo_name) + '" src="' + esc(catSrc('explore')) + '">'
     : '<img alt="" src="' + esc(catSrc('explore')) + '">';
   return '<a class="gc" href="#c/' + esc(slugOf(g.slug)) + '">' + img + '<span class="sh"></span>' +
@@ -139,7 +149,8 @@ async function bootSigned(user) {
   const [plR, ckR, shR, ppR, rcR, pfR, trR] = await Promise.all([
     sb.from('places').select('id, curated_place_id, name, area, category, created_at, via_token, via_name')
       .eq('user_id', user.id).order('created_at', { ascending: false }).limit(1000),
-    sb.from('checkins').select('place_id, photo_path').eq('user_id', user.id).limit(2000),
+    sb.from('checkins').select('place_id, photo_path, created_at').eq('user_id', user.id)
+      .order('created_at', { ascending: true }).limit(2000),
     sb.from('trip_shares').select('id, token, destination, scope, note, photos, category, created_at')
       .eq('user_id', user.id).eq('kind', 'list').is('revoked_at', null).is('profile_slug', null)
       .order('created_at', { ascending: false }).limit(12),
@@ -152,6 +163,18 @@ async function bootSigned(user) {
   ]);
   const rows = plR.data || [];
   const cks = ckR.data || [];
+  /* R25: your latest photo per place, signed for this hour */
+  const latestPath = new Map();
+  cks.forEach((r) => { if (r.photo_path && r.place_id) latestPath.set(String(r.place_id), r.photo_path); });
+  MEM = new Map();
+  const memPaths = [...new Set([...latestPath.values()])].slice(0, 100);
+  if (memPaths.length) {
+    try {
+      const { data: signed } = await sb.storage.from('memories').createSignedUrls(memPaths, 3600);
+      const by = new Map((signed || []).filter((s) => s.signedUrl).map((s) => [s.path, s.signedUrl]));
+      latestPath.forEach((p, pid) => { const u = by.get(p); if (u) MEM.set(pid, u); });
+    } catch (_) {}
+  }
   const beenSet = new Set(cks.filter((r) => r.place_id).map((r) => String(r.place_id)));
   const photoSet = new Set(cks.filter((r) => r.photo_path && r.place_id).map((r) => String(r.place_id)));
   const worthSet = new Set((rcR.data || []).map((r) => String(r.place_id)));
@@ -213,6 +236,7 @@ async function bootSigned(user) {
     if (ts > g.latest) g.latest = ts;
     if (ts < g.first) g.first = ts;
     if (!g.photo_name && c && c.photo_name) g.photo_name = c.photo_name;
+    if (!g.mem && MEM.has(String(r.curated_place_id))) g.mem = MEM.get(String(r.curated_place_id));
   });
   const sorted = [...groups.values()].sort((a, b) => b.latest - a.latest);
   const current = sorted[0] || null;
@@ -232,6 +256,7 @@ async function bootSigned(user) {
       const c = cmap.get(String(r.curated_place_id));
       return {
         name: r.name, category: r.category, photo_name: c && c.photo_name,
+        mem: MEM.get(String(r.curated_place_id)) || null,
         when: ago(new Date(r.created_at).getTime()),
         sub: (r.via_token ? 'FROM ' + String(r.via_name || 'A FRIEND').toUpperCase()
           : '→ YOUR ' + ((c && c.destination) ? String(c.destination).toUpperCase() : 'PLACES'))
@@ -244,7 +269,12 @@ async function bootSigned(user) {
       dt: monthLbl(current.first) + ' → NOW',
       n: current.items.length,
       been: current.items.filter((r) => beenSet.has(String(r.curated_place_id))).length,
-      photos: current.items.slice(0, 40).map((r) => { const c = cmap.get(String(r.curated_place_id)); return c && c.photo_name; }).filter(Boolean).slice(0, 3)
+      photos: current.items.slice(0, 40).map((r) => {
+        const id = String(r.curated_place_id);
+        if (MEM.has(id)) return { u: MEM.get(id) };
+        const c = cmap.get(id);
+        return (c && c.photo_name) ? { n: c.photo_name } : null;
+      }).filter(Boolean).sort((a, b) => (a.u ? 0 : 1) - (b.u ? 0 : 1)).slice(0, 3)
     },
     rest: rest.map((g) => ({ slug: g.key, title: g.title, items: g.items, label: monthLbl(g.first), photo_name: g.photo_name })),
     shares,
@@ -266,6 +296,7 @@ function groupReceived(recRows) {
 let ANON_MODE = false;
 function bootAnon() {
   ANON_MODE = true;
+  MEM = new Map(); /* R25: own photos are an account thing */
   const buf = anonList();
   const own = buf.filter((s) => !s.via);
   const rec = buf.filter((s) => s.via && s.via.t);
@@ -342,7 +373,9 @@ function render(m) {
     $('curMt').textContent = m.current.n + ' PLACE' + (m.current.n === 1 ? '' : 'S') +
       (m.current.been ? ' · ✓ BEEN TO ' + m.current.been : '');
     $('curStrip').innerHTML = m.current.photos.length
-      ? m.current.photos.map((n) => '<img alt="" data-pn="' + esc(n) + '" src="' + esc(catSrc('explore')) + '">').join('')
+      ? m.current.photos.map((p) => p.u
+        ? '<img alt="" src="' + esc(p.u) + '">'
+        : '<img alt="" data-pn="' + esc(p.n) + '" src="' + esc(catSrc('explore')) + '">').join('')
       : '';
     $('curStrip').style.display = m.current.photos.length ? '' : 'none';
     $('curGift').hidden = !m.signed; /* an anonymous shelf can't mint links */
@@ -879,6 +912,50 @@ document.addEventListener('click', (e) => {
    planner uses. Matched rows reuse the sheet's own save path. ── */
 const PH_LOOKUP_CAP = 10;
 let phUrls = [];
+/* ── ROUND 25: blob url → {file, time}, so USE YOUR PHOTO knows which
+   photo a save came from. memShrink is the old planner's one true
+   uploader: canvas re-encode ≤1600px JPEG — the camera's hidden
+   metadata (GPS included) never leaves the phone. ── */
+const phFiles = new Map();
+let PHUP_SEQ = 0;
+const PHUP = {};
+function memShrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const s = Math.min(1, 1600 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * s));
+      c.height = Math.max(1, Math.round(img.naturalHeight * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob((b) => (b ? res(b) : rej(new Error('encode failed'))), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('unreadable image')); };
+    img.src = url;
+  });
+}
+/* which photo does this save belong to? the row's own thumb, the
+   question card above the group, or the loose row above an inline search */
+function phPhotoSrcFor(el) {
+  const row = el.closest('.svrow');
+  const own = row && row.querySelector('.phth');
+  if (own) return own.src;
+  const grp = el.closest('.phgrp');
+  if (grp && grp.previousElementSibling) {
+    const im = grp.previousElementSibling.querySelector && grp.previousElementSibling.querySelector('.phth');
+    if (im) return im.src;
+  }
+  const tr = el.closest('.phtr');
+  if (tr) {
+    let n = tr.previousElementSibling;          /* the inline form */
+    n = n && n.previousElementSibling;          /* the photo's row */
+    const im = n && n.querySelector && n.querySelector('.phth');
+    if (im) return im.src;
+  }
+  return null;
+}
 let PH = [];        /* per-cluster registry for the pickers */
 let phBudget = 0;   /* live lookups left in this batch */
 const phKm = (la1, ln1, la2, ln2) => {
@@ -982,6 +1059,7 @@ async function phFlow(files) {
   try { $('svWays').hidden = true; } catch (_) {}
   phUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch (_) {} });
   phUrls = [];
+  phFiles.clear();
   $('svRows').innerHTML = '';
   $('svSt').textContent = 'READING ' + files.length + ' PHOTO' + (files.length === 1 ? '' : 'S') +
     ' — ON YOUR PHONE, NOTHING UPLOADS…';
@@ -1018,6 +1096,7 @@ async function phFlow(files) {
   const thumbOf = (c) => {
     const u = URL.createObjectURL(files[c.photos[0].i]);
     phUrls.push(u);
+    phFiles.set(u, { file: files[c.photos[0].i], time: c.photos[0].time });
     return u;
   };
   const ph = (n) => n + ' PHOTO' + (n === 1 ? '' : 'S');
@@ -1078,6 +1157,7 @@ async function phFlow(files) {
     loose.forEach((meta, li) => {
       const u = URL.createObjectURL(files[meta.i]);
       phUrls.push(u);
+      phFiles.set(u, { file: files[meta.i], time: meta.time });
       const w = phWhen({ photos: [meta] });
       html += '<div class="svrow"><img class="phth" alt="" src="' + esc(u) + '">' +
         '<span class="n">Photo ' + (li + 1) + (w ? ' · ' + esc(w) : '') +
@@ -1170,10 +1250,48 @@ $('svRows').addEventListener('click', async (e) => {
       anonToggle({ id: p.id, name: p.name, area: p.area, category: p.category });
     }
     if (failed) { un.disabled = false; un.textContent = '⚠ COULDN’T UNDO — TRY AGAIN'; return; }
+    /* R25: a photo put on during this pick comes off with it */
+    if (SAVE_USER && grp._ck) {
+      try { await sb.from('checkins').delete().eq('id', grp._ck.id); } catch (_) {}
+      try { await sb.storage.from('memories').remove([grp._ck.path]); } catch (_) {}
+      grp._ck = null;
+    }
     grp.innerHTML = grp._snap || '';
     track('save_photos_undo');
     if (SAVE_USER) bootSigned(SAVE_USER).catch(() => {});
     else bootAnon();
+    return;
+  }
+  /* ── R25: USE YOUR PHOTO — a photo-dated check-in + the one true
+     upload (shrink strips all metadata). The gift pages already
+     prefer own photos; the shelf learns it on the reboot. ── */
+  const up = e.target.closest('.phup');
+  if (up) {
+    const job = PHUP[+up.getAttribute('data-u')];
+    if (!job || !SAVE_USER) return;
+    up.disabled = true;
+    up.textContent = '⟳ PUTTING IT ON…';
+    try {
+      const iso = typeof job.time === 'number' ? new Date(job.time).toISOString() : new Date().toISOString();
+      const { data: ck, error } = await sb.from('checkins').insert({
+        user_id: SAVE_USER.id, place_id: job.place.id, place_name: job.place.name, created_at: iso
+      }).select('id').single();
+      if (error) throw error;
+      const path = SAVE_USER.id + '/' + ck.id + '.jpg';
+      const blob = await memShrink(job.file);
+      const u2 = await sb.storage.from('memories').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+      if (u2.error) throw u2.error;
+      const { error: e2 } = await sb.from('checkins').update({ photo_path: path }).eq('id', ck.id);
+      if (e2) throw e2;
+      const grp2 = up.closest('.phgrp');
+      if (grp2) grp2._ck = { id: ck.id, path };
+      up.outerHTML = '<span>✓ YOUR PHOTO IS ON IT — SHELF, COVERS AND GIFTS.</span>';
+      track('save_photo_used');
+      bootSigned(SAVE_USER).catch(() => {});
+    } catch (_) {
+      up.disabled = false;
+      up.textContent = '⚠ DIDN’T STICK — TRY AGAIN';
+    }
     return;
   }
   /* 24.12: the explicit finish — the batch clears, the shelf keeps */
@@ -1181,6 +1299,7 @@ $('svRows').addEventListener('click', async (e) => {
   if (dn) {
     phUrls.forEach((x) => { try { URL.revokeObjectURL(x); } catch (_) {} });
     phUrls = []; PH = [];
+    phFiles.clear();
     const ps = $('phSession');
     if (ps) ps.remove();
     $('svSt').textContent = 'ALL DONE — EVERYTHING YOU SAVED IS ON TOP OF YOUR SHELF.';
@@ -1291,15 +1410,30 @@ $('svRows').addEventListener('click', async (e) => {
     return;
   }
   /* 24.12 (Guy's test): a save inside a photo group REACTS — the
-     question folds to the pick, with the way back built in */
+     question folds to the pick, with the way back built in.
+     R25: and when the save CAME from your photo, one more door —
+     USE YOUR PHOTO puts it on the place (shelf, covers, gifts). */
   const snap = grp ? grp.innerHTML : null;
-  const ok = await svSave(b, b.getAttribute('data-k'), +b.getAttribute('data-i'));
-  if (ok && grp) {
+  const kind = b.getAttribute('data-k'), idx = +b.getAttribute('data-i');
+  const src = phPhotoSrcFor(b);
+  const ok = await svSave(b, kind, idx);
+  if (!ok) return;
+  const place = kind === 'c' ? svCurated[idx] : svGoogle[idx];
+  let upBtn = '';
+  if (SAVE_USER && src && phFiles.has(src) && place) {
+    const j = phFiles.get(src);
+    PHUP[++PHUP_SEQ] = { file: j.file, time: j.time, place };
+    upBtn = ' <button type="button" class="svauth phup" data-u="' + PHUP_SEQ + '">✦ USE YOUR PHOTO</button> ·';
+  }
+  if (grp) {
     grp._snap = snap;
-    grp._undo = { kind: b.getAttribute('data-k'), i: +b.getAttribute('data-i') };
+    grp._undo = { kind, i: idx };
     phFold(grp, row);
     grp.insertAdjacentHTML('beforeend',
-      '<p class="svnote">✓ SAVED — ON TOP OF YOUR SHELF. <button type="button" class="svauth phundo">WRONG ONE? UNDO</button></p>');
+      '<p class="svnote">✓ SAVED — ON TOP OF YOUR SHELF.' + upBtn + ' <button type="button" class="svauth phundo">WRONG ONE? UNDO</button></p>');
+  } else if (upBtn) {
+    /* a confident row saves outside any group — the offer still lands */
+    row.insertAdjacentHTML('afterend', '<p class="svnote">✓ SAVED.' + upBtn.replace(/ ·$/, '') + '</p>');
   }
 });
 
@@ -1379,10 +1513,16 @@ function renderCollection(slug) {
   $('cvCt').textContent = g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') +
     (been ? ' · ✓ BEEN TO ' + been : '');
   const covers = g.items
-    .map((r) => { const c = CTX.cmap.get(String(r.curated_place_id)); return c && c.photo_name; })
-    .filter(Boolean).slice(0, 3);
-  $('cvStrip').innerHTML = covers.map((n) =>
-    '<img alt="" data-pn="' + esc(n) + '" src="' + esc(catSrc('explore')) + '">').join('');
+    .map((r) => {
+      const id = String(r.curated_place_id);
+      if (MEM.has(id)) return { u: MEM.get(id) };
+      const c = CTX.cmap.get(id);
+      return (c && c.photo_name) ? { n: c.photo_name } : null;
+    })
+    .filter(Boolean).sort((a, b) => (a.u ? 0 : 1) - (b.u ? 0 : 1)).slice(0, 3);
+  $('cvStrip').innerHTML = covers.map((p) => p.u
+    ? '<img alt="" src="' + esc(p.u) + '">'
+    : '<img alt="" data-pn="' + esc(p.n) + '" src="' + esc(catSrc('explore')) + '">').join('');
   $('cvStrip').parentElement.style.display = covers.length ? '' : 'none';
 
   /* areas, biggest first; fold at 5 */
@@ -1403,10 +1543,11 @@ function renderCollection(slug) {
           const c = CTX.cmap.get(id);
           const mk = CTX.stampSet.has(id) ? ['✓ BEEN', '']
             : (CTX.worthSet.has(id) ? ['♥ WORTH IT', ' w'] : ['⚑ SAVED', ' s']);
-          const pn = (c && c.photo_name) ? ' data-pn="' + esc(c.photo_name) + '"' : '';
+          const mu = MEM.get(id);
+          const pn = (!mu && c && c.photo_name) ? ' data-pn="' + esc(c.photo_name) + '"' : '';
           const fold = items.length > 6 && i >= 5 ? ' hidden' : '';
           return '<div class="cvpl"' + fold + '><img alt="" loading="lazy"' + pn +
-            ' src="' + esc(catSrc(r.category)) + '">' +
+            ' src="' + esc(mu || catSrc(r.category)) + '">' +
             '<span class="n">' + esc(r.name) +
               '<span>' + esc(String(r.category || '').toUpperCase()) + '</span></span>' +
             '<span class="mk' + mk[1] + '">' + mk[0] + '</span></div>';
