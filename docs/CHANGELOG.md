@@ -3,6 +3,18 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.11: answers, not dead buttons; one photo, one door
+Guy's fourth live test. One: "On your list ✓" options in a WHERE WAS
+THIS? question were disabled dead ends — now they're tappable
+answers: tap one and the question folds to the chosen row with
+"✓ THAT'S THE ONE — ALREADY ON YOUR SHELF, NOTHING NEW TO SAVE."
+Two: one Type-it button served N location-less photos — now every
+GPS-less photo gets its own row (thumb + "Photo 1 · 15 OCT") with its
+own Type-it that opens right under it, so the answer always belongs
+to a photo you can see. The explainer also now names the real
+culprits: screenshots, WhatsApp photos (WhatsApp strips all EXIF),
+and shots taken with Location off.
+
 ## 29 Nov 2026 — Round 24.10: one city, one collection (server)
 Guy found twin collections: "Tel Aviv-Yafo" and "תל אביב-יפו".
 Collections group by the destination string Google hands us at mint

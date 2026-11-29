@@ -900,10 +900,12 @@ function phRow(p, i, kind, thumb, sub, extra) {
   const already = kind === 'c' && (SAVE_USER
     ? (CTX && CTX.savedSet.has(String(p.id)))
     : anonMap().has(String(p.id)));
+  /* 24.11: an already-saved option stays TAPPABLE — in a WHERE WAS
+     THIS? question it is an answer, not a dead end */
   return '<div class="svrow">' + (thumb ? '<img class="phth" alt="" src="' + esc(thumb) + '">' : '') +
     '<span class="n">' + esc(p.name) + '<span>' + esc(sub) + (extra || '') + '</span></span>' +
-    '<button type="button" class="sv1' + (already ? ' done' : '') + '" data-k="' + kind + '" data-i="' + i + '"' +
-    (already ? ' disabled' : '') + '>' + (already ? 'On your list ✓' : '⚑ Save') + '</button></div>';
+    '<button type="button" class="sv1' + (already ? ' done' : '') + '" data-k="' + kind + '" data-i="' + i + '">' +
+    (already ? 'On your list ✓' : '⚑ Save') + '</button></div>';
 }
 /* a question card: the photo + WHERE WAS THIS? — the options follow */
 function phCard(k, n, subline) {
@@ -1063,17 +1065,21 @@ async function phFlow(files) {
   /* Round 24.6 (Guy's test): a photo without GPS gets a CARD, not a
      footnote — what we did, why it found nothing, and the way forward */
   if (loose.length) {
-    /* 24.7 (Guy's test): WHICH photos? Show every one of them */
-    const strip = loose.slice(0, 8).map((meta) => {
+    /* 24.11 (Guy's call): ONE photo, ONE door — each GPS-less photo
+       gets its own row and its own Type-it, so the answer always
+       belongs to a photo you can see */
+    html += '<p class="svnote">' + esc('NO GPS IN ' + (loose.length === 1 ? 'THIS FILE' : 'THESE ' + loose.length + ' FILES') +
+      ' — SCREENSHOTS, WHATSAPP PHOTOS AND SHOTS TAKEN WITH LOCATION OFF ARRIVE WITHOUT IT. NAME ' +
+      (loose.length === 1 ? 'IT' : 'EACH ONE') + ':') + '</p>';
+    loose.forEach((meta, li) => {
       const u = URL.createObjectURL(files[meta.i]);
       phUrls.push(u);
-      return '<img class="phth" alt="" src="' + esc(u) + '">';
-    }).join('') + (loose.length > 8 ? '<i>+' + (loose.length - 8) + '</i>' : '');
-    html += '<div class="svrow phnone">' +
-      '<span class="n">' + (loose.length === 1 ? 'No location in this photo' : 'No location in these ' + loose.length) +
-      '<span>' + esc('WE READ ' + (loose.length === 1 ? 'IT' : 'THEM') + ' ON YOUR PHONE — NO GPS IN THE FILE. SCREENSHOTS AND SOME SHARED PHOTOS DON’T CARRY IT.') + '</span>' +
-      '<span class="phstrip">' + strip + '</span></span>' +
-      '<button type="button" class="sv1 phtype">Type it</button></div>';
+      const w = phWhen({ photos: [meta] });
+      html += '<div class="svrow"><img class="phth" alt="" src="' + esc(u) + '">' +
+        '<span class="n">Photo ' + (li + 1) + (w ? ' · ' + esc(w) : '') +
+        '<span>NO GPS IN THE FILE — TYPE WHERE IT WAS</span></span>' +
+        '<button type="button" class="sv1 phtype">Type it</button></div>';
+    });
   }
   /* 24.8: the whole photo session lives in ONE node — searches and
      sheet reopens move it, never destroy it */
@@ -1217,7 +1223,26 @@ $('saveSh').addEventListener('click', (e) => { if (e.target === $('saveSh')) $('
 $('svForm').addEventListener('submit', (e) => { e.preventDefault(); svSearch($('svIn').value); });
 $('svRows').addEventListener('click', (e) => {
   const b = e.target.closest('.sv1');
-  if (b && !b.disabled && !b.classList.contains('phtype')) svSave(b, b.getAttribute('data-k'), +b.getAttribute('data-i'));
+  if (!b || b.disabled || b.classList.contains('phtype')) return;
+  /* 24.11: tapping an already-saved option ANSWERS the question — the
+     group folds to the chosen row; outside a group it just says so */
+  if (b.classList.contains('done')) {
+    const row = b.closest('.svrow');
+    const grp = b.closest('.phgrp');
+    track('save_photos_already', { grouped: !!grp });
+    if (grp) {
+      let top = row;
+      while (top.parentElement && top.parentElement !== grp) top = top.parentElement;
+      Array.from(grp.children).forEach((el) => { if (el !== top) el.remove(); });
+      if (top !== row) Array.from(top.children).forEach((el) => { if (el !== row) el.remove(); });
+      grp.insertAdjacentHTML('beforeend',
+        '<p class="svnote">✓ THAT’S THE ONE — ALREADY ON YOUR SHELF, NOTHING NEW TO SAVE.</p>');
+    } else {
+      $('svSt').textContent = 'ALREADY ON YOUR SHELF.';
+    }
+    return;
+  }
+  svSave(b, b.getAttribute('data-k'), +b.getAttribute('data-i'));
 });
 
 /* ── THE SIGN-IN SHEET (Round 18): the threshold stays in daylight.
