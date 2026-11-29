@@ -824,7 +824,8 @@ async function svSave(btn, kind, i) {
         $('svWays').hidden = false;
         $('svwSetup').hidden = false;
         track('save_share_setup_open', { via: 'nudge' });
-        try { $('svwSetup').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+        /* 24.7: land on the labeled door, so the section explains itself */
+        try { $('svwShare').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
       };
       track('save_nudge_shown');
     }
@@ -900,8 +901,12 @@ function phOptions(k, skip) {
   } else {
     h += '<p class="svnote"><button type="button" class="svauth phsign">NOT THERE? SIGN IN AND ASK LIVE</button></p>';
   }
-  return h;
+  /* 24.7: options visibly belong to their photo — one indented group */
+  return '<div class="phgrp">' + h + '</div>';
 }
+/* 24.7: the chain never dead-ends — after google's guesses, the honest
+   last door is the search box */
+const PH_TYPE_DOOR = '<p class="svnote">NONE OF THESE? <button type="button" class="svauth phtype">TYPE ITS NAME INSTEAD</button>.</p>';
 /* google candidates for cluster k as option rows — never auto-picked */
 function phGRows(k, cands) {
   let h = '';
@@ -936,8 +941,9 @@ async function phAsk(k, btn) {
   try { cands = await phNearby(k); } catch (_) {}
   track('save_photos_ask', { found: cands.length });
   const p = btn.closest('p');
-  if (cands.length) { p.insertAdjacentHTML('beforebegin', phGRows(k, cands)); p.remove(); }
-  else btn.outerHTML = '<span>NOTHING KNOWN HERE — NOT EVEN GOOGLE HAS A NAME FOR THIS SPOT.</span>';
+  if (cands.length) { p.insertAdjacentHTML('beforebegin', phGRows(k, cands)); p.outerHTML = PH_TYPE_DOOR; }
+  else btn.outerHTML = '<span>NOTHING KNOWN HERE — NOT EVEN GOOGLE HAS A NAME FOR THIS SPOT. </span>' +
+    '<button type="button" class="svauth phtype">TYPE ITS NAME INSTEAD</button>';
 }
 async function phFlow(files) {
   if (!files.length) return;
@@ -1010,10 +1016,16 @@ async function phFlow(files) {
   /* Round 24.6 (Guy's test): a photo without GPS gets a CARD, not a
      footnote — what we did, why it found nothing, and the way forward */
   if (loose.length) {
-    const lu = thumbOf({ photos: [loose[0]] });
-    html += '<div class="svrow"><img class="phth" alt="" src="' + esc(lu) + '">' +
-      '<span class="n">' + (loose.length === 1 ? 'No location in this photo' : 'No location in ' + loose.length + ' of these') +
-      '<span>' + esc('WE READ ' + (loose.length === 1 ? 'IT' : 'THEM') + ' ON YOUR PHONE — NO GPS IN THE FILE. SCREENSHOTS AND SOME SHARED PHOTOS DON’T CARRY IT.') + '</span></span>' +
+    /* 24.7 (Guy's test): WHICH photos? Show every one of them */
+    const strip = loose.slice(0, 8).map((meta) => {
+      const u = URL.createObjectURL(files[meta.i]);
+      phUrls.push(u);
+      return '<img class="phth" alt="" src="' + esc(u) + '">';
+    }).join('') + (loose.length > 8 ? '<i>+' + (loose.length - 8) + '</i>' : '');
+    html += '<div class="svrow phnone">' +
+      '<span class="n">' + (loose.length === 1 ? 'No location in this photo' : 'No location in these ' + loose.length) +
+      '<span>' + esc('WE READ ' + (loose.length === 1 ? 'IT' : 'THEM') + ' ON YOUR PHONE — NO GPS IN THE FILE. SCREENSHOTS AND SOME SHARED PHOTOS DON’T CARRY IT.') + '</span>' +
+      '<span class="phstrip">' + strip + '</span></span>' +
       '<button type="button" class="sv1 phtype">Type it</button></div>';
   }
   $('svRows').innerHTML = html + notes.map((t) => '<p class="svnote">' + t + '</p>').join('');
@@ -1045,7 +1057,8 @@ async function phFlow(files) {
         const el = $('phlk-' + k);
         if (!el) continue;
         if (cands.length) {
-          el.outerHTML = phCard(k, PH[k].cluster.photos.length, 'GOOGLE SEES THESE HERE — PICK YOURS') + phGRows(k, cands);
+          el.outerHTML = phCard(k, PH[k].cluster.photos.length, 'GOOGLE SEES THESE HERE — PICK YOURS') +
+            '<div class="phgrp">' + phGRows(k, cands) + PH_TYPE_DOOR + '</div>';
         } else {
           el.querySelector('.n').innerHTML = 'Nothing known here<span>' +
             esc((ph(PH[k].cluster.photos.length) + ' · NOT EVEN GOOGLE HAS A NAME FOR THIS SPOT').toUpperCase()) + '</span>';

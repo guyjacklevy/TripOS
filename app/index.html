@@ -244,6 +244,12 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 .svwsetup a{color:var(--green);font-weight:700}
 /* Round 24.3: photo rows — a thumb joins the standard save row */
 .phth{width:44px;height:44px;border-radius:9px;object-fit:cover;flex:none;border:1px solid var(--line);background:#efe9db}
+/* Round 24.7: options visibly belong to their photo */
+.phgrp{margin-left:12px;border-left:2px solid var(--line);padding-left:10px}
+/* the no-GPS card shows every photo it means */
+.phnone .phstrip{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.phnone .phstrip .phth{width:34px;height:34px;border-radius:7px}
+.phnone .phstrip i{font-style:normal;font-family:var(--mono);font-size:.56rem;color:var(--soft)}
 .svnote{margin:12px 0 0;font-family:var(--mono);font-size:.54rem;letter-spacing:.08em;color:var(--soft);line-height:1.9}
 .svnote .svauth{background:none;border:0;padding:0;font:inherit;color:var(--green);font-weight:700;letter-spacing:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 

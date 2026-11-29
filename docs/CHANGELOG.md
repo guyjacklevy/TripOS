@@ -3,6 +3,19 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.7: every group knows its photo, every chain has a last door
+Guy's second live test, three fixes. One: google's candidate list was
+a dead end when none fit — every live-lookup group now ends with
+"NONE OF THESE? TYPE ITS NAME INSTEAD", and so does the nothing-known
+line: the chain atlas → live → type-it never strands anyone. Two:
+"No location in 4 of these — which 4?" — the card now shows every
+photo it means as a thumbnail strip (up to 8, then +N). Three: the
+groups bled together — options now hang indented under their photo's
+"Where was this?" card on a connecting rail, so each list visibly
+belongs to its photo. Plus: the post-save nudge now scrolls to the
+labeled "Save straight from Google Maps" door, so the section it
+opens explains itself.
+
 ## 29 Nov 2026 — Round 24.6: the dead ends die (Guy's phone test)
 Two traps from the live test, both fixed. One: a photo without GPS
 ended in a near-silent footnote — now it gets a CARD with the photo
