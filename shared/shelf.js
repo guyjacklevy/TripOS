@@ -672,6 +672,32 @@ $('giftSh').addEventListener('click', (e) => { if (e.target === $('giftSh')) $('
    whole shelf re-boots after it. ── */
 let SAVE_USER = null;       /* set by bootSigned; null = anonymous */
 let svCurated = [], svGoogle = [];
+/* Round 24: the sheet eats anything — same parsing as the save catcher
+   (/app/save). A full Maps place URL carries the name in its path; a
+   short link (maps.app.goo.gl) carries nothing, so the allowlisted
+   expand-link edge fn follows the redirect and reads the name. */
+const GOOGLE_LINK = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl|g\.co|maps\.google\.com|www\.google\.com|google\.com)\//i;
+function seedFrom(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const m = s.match(/maps[^ ]*\/place\/([^/?]+)/i);
+  if (m) {
+    try { return decodeURIComponent(m[1]).replace(/\+/g, ' ').trim(); } catch (_) { /* fall through */ }
+  }
+  if (/^https?:\/\/\S+$/i.test(s)) return '';
+  const beforeLink = s.replace(/https?:\/\/\S+/g, ' ');
+  let t = beforeLink.split('\n')[0].replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
+    .replace(/^check out\s*/i, '').trim().replace(/[!.,:;·]+$/g, '').trim();
+  t = t.replace(/^[A-Z0-9]{4,8}\+[A-Z0-9]{2,4}\s*,?\s*/i, '');
+  const pc = t.match(/^[23456789CFGHJMPQRVWX]{4,8}\s+[23456789CFGHJMPQRVWX]{2,4}\s+/i);
+  if (pc && /\d/.test(pc[0])) t = t.slice(pc[0].length);
+  if ((t.match(/,/g) || []).length >= 2) t = t.split(',')[0].trim();
+  return t.slice(0, 80);
+}
+function googleLinkIn(raw) {
+  const m = String(raw || '').match(/https:\/\/\S+/);
+  return m && GOOGLE_LINK.test(m[0]) ? m[0] : null;
+}
 function svRow(p, i, kind) {
   const already = SAVE_USER
     ? (CTX && CTX.savedSet.has(String(p.id)))
@@ -686,6 +712,38 @@ function svRow(p, i, kind) {
 async function svSearch(q) {
   q = String(q || '').trim();
   if (!q) return;
+  try { $('svWays').hidden = true; } catch (_) {}
+  /* Round 24: a pasted link (or a message wrapping one) resolves to the
+     place name first; typed names pass straight through. */
+  if (/https?:\/\//i.test(q)) {
+    let got = seedFrom(q);
+    if (!got) {
+      const glink = googleLinkIn(q);
+      if (glink) {
+        $('svSt').textContent = 'READING THE LINK…';
+        $('svRows').innerHTML = '';
+        try {
+          const r = await fetch(cfg.url + '/functions/v1/expand-link', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey },
+            body: JSON.stringify({ url: glink })
+          });
+          const d = r.ok ? await r.json() : null;
+          got = (d && d.name) || '';
+          /* a dead link resolves to Google's error-page title, not a place */
+          if (/\bnot found\b/i.test(got)) got = '';
+        } catch (_) {}
+      }
+    }
+    track('save_paste', { resolved: !!got });
+    if (!got) {
+      $('svSt').textContent = 'THAT LINK DOESN’T CARRY THE PLACE NAME — TYPE IT AND I’LL FIND IT.';
+      $('svRows').innerHTML = '';
+      return;
+    }
+    q = got;
+    $('svIn').value = q;
+  }
   $('svSt').textContent = 'LOOKING…';
   $('svRows').innerHTML = '';
   const { data: hits } = await sb.from('curated_places')
@@ -762,9 +820,20 @@ document.addEventListener('keydown', (e) => {
 });
 function openSave(src) {
   $('saveSh').classList.add('on');
+  /* Round 24: a fresh open shows the ways in; a search hides them */
+  try { $('svWays').hidden = false; $('svwSetup').hidden = true; } catch (_) {}
   setTimeout(() => { try { $('svIn').focus(); } catch (_) {} }, 260);
   track('save_open', { via: src || 'fab' });
 }
+/* Round 24: the share-sheet door teaches itself once — only the lines
+   that apply to this device are shown */
+$('svwShare').addEventListener('click', () => {
+  const s = $('svwSetup');
+  s.hidden = !s.hidden;
+  if (!s.hidden) track('save_share_setup_open');
+});
+if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) $('svwAndroid').hidden = true;
+else if (/Android/i.test(navigator.userAgent)) $('svwIos').hidden = true;
 $('fabSave').addEventListener('click', () => openSave('fab'));
 /* Round 23: the new-collection tile and the empty-state line both open
    the save sheet — the loop starts with a save, never a world-jump */

@@ -225,6 +225,15 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 .svrow .sv1:active{transform:scale(.95)}
 .svrow .sv1.done{background:var(--green);color:#fff;border-color:var(--green)}
 .svrow .sv1:disabled{opacity:.55}
+/* Round 24: the ways in — paste hint + the share-sheet door */
+.svways{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.svwh{margin:0;font-family:var(--mono);font-size:.54rem;letter-spacing:.08em;color:var(--soft);line-height:1.8}
+.svwdoor{display:block;width:100%;text-align:left;margin-top:10px;background:var(--paper);border:1px solid var(--line);
+  border-radius:11px;padding:11px 13px;cursor:pointer;font-family:var(--body);font-weight:800;font-size:.84rem;color:var(--ink)}
+.svwdoor span{display:block;font-family:var(--mono);font-weight:500;font-size:.5rem;letter-spacing:.06em;color:var(--soft);margin-top:3px}
+.svwdoor:active{transform:scale(.98)}
+.svwsetup p{margin:8px 0 0;font-size:.8rem;color:var(--dim);line-height:1.55}
+.svwsetup a{color:var(--green);font-weight:700}
 
 /* ── the sign-in sheet (Round 18): the threshold stays in daylight ── */
 .audiv{margin:14px 0 2px;text-align:center;font-family:var(--mono);font-size:.54rem;letter-spacing:.1em;color:var(--soft)}
@@ -400,11 +409,19 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
   <h3>Save a place</h3>
   <p class="s">THE ONE A FRIEND MENTIONED, THE ONE FROM A REEL — CATCH IT BEFORE IT'S GONE</p>
   <form class="svform" id="svForm">
-    <input class="svin" id="svIn" type="search" placeholder="name of the place…" autocomplete="off">
+    <input class="svin" id="svIn" type="search" placeholder="name of the place, or paste a link…" autocomplete="off">
     <button type="submit" class="svgo">Find</button>
   </form>
   <p class="svst" id="svSt"></p>
   <div id="svRows"></div>
+  <div class="svways" id="svWays">
+    <p class="svwh">PASTE WORKS TOO — A GOOGLE MAPS LINK, EVEN INSIDE A WHATSAPP MESSAGE.</p>
+    <button type="button" class="svwdoor" id="svwShare">⌲ Save straight from Google Maps<span>SET UP ONCE — THEN SHARE → PREVOYA, NO TYPING</span></button>
+    <div class="svwsetup" id="svwSetup" hidden>
+      <p id="svwIos"><strong>iPhone</strong> — add the <a href="https://www.icloud.com/shortcuts/3c5e0f48dade4f3f9d7830f1e1a53ea0" target="_blank" rel="noopener">“Save to Prevoya” shortcut</a>. From then on: any place in Google Maps → Share → Save to Prevoya.</p>
+      <p id="svwAndroid"><strong>Android</strong> — open prevoya.app in Chrome, menu → <strong>Add to Home Screen</strong>. Prevoya then appears in every share menu: Google Maps → Share → Prevoya.</p>
+    </div>
+  </div>
 </div></div>
 
 <div class="shw" id="giftSh"><div class="sh">

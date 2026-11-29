@@ -3,6 +3,23 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.1: the save sheet eats anything
+Guy's verdict after testing Round 23: the loop holds, but the save verb
+is too thin — three capture paths exist (Maps share, photos, check-in)
+and a new user sees only a search bar. First ship of the save-verb
+round: the save sheet now parses whatever is pasted — a full Google
+Maps place URL (name read from the path), a WhatsApp message wrapping a
+link (the human part wins), or a bare short link (the expand-link edge
+fn reads the name server-side, anon-callable; a dead link gets an
+honest miss, never a junk search). Same parsing as the save catcher
+(/app/save), now in the home's sheet. Below the search: the ways-in
+block — "paste works too" plus the "Save straight from Google Maps"
+door that teaches the one-time setup for THIS device only (iPhone →
+the Shortcut; Android → Add to Home Screen). The block shows on open,
+steps aside the moment a search runs. Still queued in Round 24: the
+photo flow surfaced in daylight, the post-first-save share-setup
+nudge, /app/save repainted.
+
 ## 28 Nov 2026 — Round 23: the loop closes in one world
 Guy's audit call: the pivot's core loop must work 100% before anything
 else. Five leaks from the daylight home (/app/) into the old cosmic
