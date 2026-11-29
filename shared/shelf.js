@@ -1506,6 +1506,41 @@ function showShelf() {
     if (el) { el.hidden = false; delete el.dataset.was; }
   });
 }
+let CV_SLUG = null;
+/* ── Round 26: the sender's one-liner. ✎ opens an inline line under the
+   place ("why you'd send someone here"), saved to the row — it rides
+   with every gift of this collection (shared-trip v19). ── */
+$('cvAreas').addEventListener('click', async (e) => {
+  const nb = e.target.closest('.cvnote');
+  if (!nb) return;
+  const rowEl = nb.closest('.cvpl');
+  const open = rowEl.nextElementSibling;
+  if (open && open.classList.contains('cvnw')) { open.remove(); return; }
+  const rid = rowEl.getAttribute('data-rid');
+  let rec = null;
+  if (CTX && CTX.groups) CTX.groups.forEach((g) => g.items.forEach((r) => { if (String(r.id) === rid) rec = r; }));
+  if (!rec) return;
+  rowEl.insertAdjacentHTML('afterend',
+    '<div class="cvnw"><form class="svform cvnform">' +
+    '<input class="svin" type="text" maxlength="140" placeholder="why you’d send someone here…"' +
+    ' value="' + esc(rec.notes || '') + '">' +
+    '<button type="submit" class="svgo">Keep</button></form>' +
+    '<p class="svnote">YOUR VOICE, ONE LINE — IT RIDES WITH EVERY GIFT OF THIS COLLECTION.</p></div>');
+  const f = rowEl.nextElementSibling.querySelector('form');
+  const inp = f.querySelector('input');
+  try { inp.focus(); } catch (_) {}
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const val = inp.value.trim().slice(0, 140);
+    const kb = f.querySelector('.svgo');
+    kb.disabled = true; kb.textContent = '…';
+    const { error } = await sb.from('places').update({ notes: val || null }).eq('id', rid);
+    if (error) { kb.disabled = false; kb.textContent = '⚠ retry'; return; }
+    rec.notes = val || null;
+    track('place_note', { len: val.length });
+    if (CV_SLUG != null) renderCollection(CV_SLUG);
+  });
+});
 function renderCollection(slug) {
   if (!CTX || !CTX.groups || !CTX.groups.has(slug)) { location.hash = ''; return; }
   const g = CTX.groups.get(slug);
@@ -1553,11 +1588,15 @@ function renderCollection(slug) {
           const mu = MEM.get(id);
           const pn = (!mu && c && c.photo_name) ? ' data-pn="' + esc(c.photo_name) + '"' : '';
           const fold = items.length > 6 && i >= 5 ? ' hidden' : '';
-          return '<div class="cvpl"' + fold + '><img alt="" loading="lazy"' + pn +
+          /* Round 26: the sender's one-liner lives on the row — and the
+             ✎ door writes it (it rides with every gift) */
+          return '<div class="cvpl"' + fold + ' data-rid="' + esc(String(r.id)) + '"><img alt="" loading="lazy"' + pn +
             ' src="' + esc(mu || catSrc(r.category)) + '">' +
             '<span class="n">' + esc(r.name) +
-              '<span>' + esc(String(r.category || '').toUpperCase()) + '</span></span>' +
-            '<span class="mk' + mk[1] + '">' + mk[0] + '</span></div>';
+              '<span>' + esc(String(r.category || '').toUpperCase()) + '</span>' +
+              (r.notes ? '<span class="cvq">“' + esc(r.notes) + '”</span>' : '') + '</span>' +
+            '<span class="mk' + mk[1] + '">' + mk[0] + '</span>' +
+            '<button type="button" class="cvnote" aria-label="note">✎</button></div>';
         }).join('') +
         (items.length > 6
           ? '<button type="button" class="cvmore">Show ' + (items.length - 5) + ' more in ' + esc(area) + ' ↓</button>'
@@ -1566,6 +1605,7 @@ function renderCollection(slug) {
     }).join('');
   $('collView').hidden = false;
   window.scrollTo(0, 0);
+  CV_SLUG = slug; /* R26: the note editor re-renders this collection */
   const names = [...document.querySelectorAll('#collView img[data-pn]')]
     .map((i) => i.getAttribute('data-pn'));
   if (names.length) resolvePhotos(names.slice(0, 16)).then(() => {

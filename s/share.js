@@ -324,7 +324,9 @@ function renderGift(data, token) {
           '<img alt="" loading="lazy"' + pn + cred + ' src="' + esc(p.photo || catSrc(p.category)) + '">' +
           '<span class="n">' + esc(p.name) + (p.verified ? ' <span class="pv">\u2713</span>' : '') +
             '<span class="s">' + esc([p.category, c.areas.length > 1 ? p.area : null]
-              .filter(Boolean).join(' \u00b7 ').toUpperCase()) + '</span></span>' +
+              .filter(Boolean).join(' \u00b7 ').toUpperCase()) + '</span>' +
+            /* Round 26: the sender's own line, in their voice */
+            (p.note ? '<span class="gq">\u201c' + esc(p.note) + '\u201d</span>' : '') + '</span>' +
           '<span class="mk' + mc + '">' + mk + '</span><span class="chev">\u203a</span></div>';
       }).join('') +
       (c.ps.length > 4
@@ -358,6 +360,12 @@ function renderGift(data, token) {
     };
     mkEl.textContent = MARKT[p.mark] || MARKT.saved;
     mkEl.className = 'mkl' + (p.mark === 'worth' ? ' w' : '');
+    /* Round 26: the sender's note leads the sheet — their words, quoted */
+    const nq = $('gShNote');
+    if (nq) {
+      nq.hidden = !p.note;
+      nq.textContent = p.note ? '“' + p.note + '” — ' + (NAME_U.charAt(0) + NAME_U.slice(1).toLowerCase()) : '';
+    }
     $('gShMaps').href = 'https://www.google.com/maps/search/?api=1&query=' +
       encodeURIComponent([p.name, p.area, DEST].filter(Boolean).join(' '));
     const sv = $('gShSave');

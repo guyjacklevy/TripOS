@@ -3,6 +3,21 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 26: the sender's one-liner rides with the place
+The carried question answered: why Maya vouches for THIS one. In a
+collection, every place row now has a quiet ✎ — one line, 140
+characters, "why you'd send someone here" — saved to the place and
+riding with every gift of that collection (shared-trip v19 ships it,
+capped and trimmed). On the gift page the line appears in the
+sender's voice: quoted on the row, and leading the place sheet
+("…" — Guy). Friends' words on friends' places — the credibility
+moat, verbatim.
+OUTAGE NOTE: the v19 deploy silently flipped the function's public
+access off (the deploy tool defaults verify_jwt on) — gift links
+returned 401 for ~4 minutes until v20 restored it with the flag
+explicit. Rule recorded: every deploy of a public-by-design function
+passes verify_jwt=false explicitly.
+
 ## 29 Nov 2026 — Round 25.1: the last camera-roll door comes home; SHELF is a real tab
 Two of Guy's catches. The YOU tab's "Camera roll → collection" door
 still jumped to the cosmic planner — built before this world had its
