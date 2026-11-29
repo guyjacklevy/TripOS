@@ -7,6 +7,8 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { anonList, anonToggle, anonMap } from './anon-saves.js';
+import { exifMeta } from './exif-lite.js';
+import { clusterPhotos, matchClustersToPlaces } from './photo-match.js';
 
 const cfg = window.TRIPOS_SUPABASE || {};
 const sb = createClient(cfg.url, cfg.anonKey);
@@ -825,6 +827,124 @@ function openSave(src) {
   setTimeout(() => { try { $('svIn').focus(); } catch (_) {} }, 260);
   track('save_open', { via: src || 'fab' });
 }
+/* ── Round 24.3: FROM YOUR PHOTOS — the import-first matcher (Round
+   14c) surfaced in daylight. Photos are read ON DEVICE (exif-lite):
+   only coordinates are compared, the files never leave the phone.
+   A cluster of photos matches the atlas free; signed-in, an uncovered
+   spot earns one capped live 'nearby' lookup — the same machinery the
+   planner uses. Matched rows reuse the sheet's own save path. ── */
+const PH_LOOKUP_CAP = 10;
+let phUrls = [];
+function phRow(p, i, kind, thumb, sub) {
+  const already = kind === 'c' && (SAVE_USER
+    ? (CTX && CTX.savedSet.has(String(p.id)))
+    : anonMap().has(String(p.id)));
+  return '<div class="svrow"><img class="phth" alt="" src="' + esc(thumb) + '">' +
+    '<span class="n">' + esc(p.name) + '<span>' + esc(sub) + '</span></span>' +
+    '<button type="button" class="sv1' + (already ? ' done' : '') + '" data-k="' + kind + '" data-i="' + i + '"' +
+    (already ? ' disabled' : '') + '>' + (already ? 'On your list ✓' : '⚑ Save') + '</button></div>';
+}
+async function phFlow(files) {
+  if (!files.length) return;
+  try { $('svWays').hidden = true; } catch (_) {}
+  phUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch (_) {} });
+  phUrls = [];
+  $('svRows').innerHTML = '';
+  $('svSt').textContent = 'READING ' + files.length + ' PHOTO' + (files.length === 1 ? '' : 'S') +
+    ' — ON YOUR PHONE, NOTHING UPLOADS…';
+  const metas = [];
+  for (let i = 0; i < files.length; i++) {
+    const m = await exifMeta(files[i]);
+    metas.push({ i, lat: m.lat, lng: m.lng, time: m.time });
+  }
+  const { data: pool } = await sb.from('curated_places')
+    .select('id, name, area, category, verified, lat, lng')
+    .not('lat', 'is', null).limit(1000);
+  const { clusters, loose } = clusterPhotos(metas);
+  const matched = matchClustersToPlaces(clusters, pool || []);
+  svCurated = []; svGoogle = [];
+  const thumbOf = (c) => {
+    const u = URL.createObjectURL(files[c.photos[0].i]);
+    phUrls.push(u);
+    return u;
+  };
+  const ph = (n) => n + ' PHOTO' + (n === 1 ? '' : 'S');
+  let html = '';
+  const lookups = [];
+  matched.forEach((m) => {
+    if (m.status === 'atlas') {
+      const i = svCurated.push(m.place) - 1;
+      /* the matcher's note repeats the place name under its own title —
+         "10 m from Single Fin" becomes "10 m away" */
+      html += phRow(m.place, i, 'c', thumbOf(m.cluster), (ph(m.cluster.photos.length) + ' · ' + m.note.split(' from ')[0] + ' away').toUpperCase());
+    } else lookups.push(m);
+  });
+  const nMatched = svCurated.length;
+  const over = lookups.splice(PH_LOOKUP_CAP);
+  if (SAVE_USER) {
+    lookups.forEach((m, k) => {
+      html += '<div class="svrow" id="phlk-' + k + '"><img class="phth" alt="" src="' + esc(thumbOf(m.cluster)) + '">' +
+        '<span class="n">⟳ Asking what’s here…<span>' + esc(ph(m.cluster.photos.length).toUpperCase() + ' · NOT IN THE ATLAS YET') + '</span></span></div>';
+    });
+  }
+  const notes = [];
+  if (!SAVE_USER && lookups.length) {
+    notes.push(lookups.length + ' SPOT' + (lookups.length === 1 ? '' : 'S') +
+      ' NOT IN THE ATLAS — <button type="button" class="svauth" id="phAuth">SIGN IN</button> AND THEY’RE LOOKED UP LIVE. (PICK THE PHOTOS AGAIN AFTER — THEY NEVER LEFT YOUR PHONE.)');
+  }
+  if (over.length) notes.push(over.length + ' MORE UNCOVERED SPOT' + (over.length === 1 ? '' : 'S') + ' — LOOKUPS STOP AT ' + PH_LOOKUP_CAP + ' PER BATCH; SAVE THESE, THEN PICK THE REST AGAIN.');
+  if (loose.length) notes.push(ph(loose.length) + ' CARR' + (loose.length === 1 ? 'IES' : 'Y') + ' NO LOCATION — SCREENSHOTS USUALLY DON’T.');
+  $('svRows').innerHTML = html + notes.map((t) => '<p class="svnote">' + t + '</p>').join('');
+  const pa = $('phAuth');
+  if (pa) pa.onclick = () => { $('saveSh').classList.remove('on'); openAuth('save-photos'); };
+  const sum = files.length === 1 ? '' : files.length + ' PHOTOS → ' + nMatched + ' PLACE' + (nMatched === 1 ? '' : 'S') + ' MATCHED FROM THE ATLAS.';
+  $('svSt').textContent = nMatched || (SAVE_USER && lookups.length) ? sum : '';
+  if (!nMatched && !lookups.length && !loose.length) $('svSt').textContent = 'NO PLACES FOUND IN THESE — TRY ONES TAKEN OUT AND ABOUT.';
+  track('save_photos', { n: files.length, matched: nMatched, lookups: SAVE_USER ? lookups.length : 0, loose: loose.length, anon: !SAVE_USER });
+  if (SAVE_USER && lookups.length) {
+    /* two workers, same cadence as the planner's import */
+    let done = 0;
+    const lq = lookups.map((m, k) => ({ m, k }));
+    const worker = async () => {
+      while (lq.length) {
+        const { m, k } = lq.shift();
+        const el = $('phlk-' + k);
+        let cand = null;
+        try {
+          const r = await fetch(cfg.url + '/functions/v1/places-search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey },
+            body: JSON.stringify({ action: 'nearby', lat: m.cluster.lat, lng: m.cluster.lng })
+          });
+          const d = r.ok ? await r.json() : null;
+          cand = d && d.candidates && d.candidates[0];
+        } catch (_) {}
+        done++;
+        if (!el) continue;
+        if (cand) {
+          const gi = svGoogle.push(cand) - 1;
+          el.outerHTML = phRow(cand, gi, 'g', el.querySelector('.phth').src,
+            (ph(m.cluster.photos.length) + ' · FOUND LIVE FROM THE GPS'));
+        } else {
+          el.querySelector('.n').innerHTML = 'Nothing known here<span>' +
+            esc(ph(m.cluster.photos.length).toUpperCase() + ' · NOT EVEN GOOGLE HAS A NAME FOR THIS SPOT') + '</span>';
+        }
+        if (done === lookups.length) {
+          $('svSt').textContent = files.length + ' PHOTOS → ' + (nMatched + svGoogle.length) +
+            ' PLACE' + (nMatched + svGoogle.length === 1 ? '' : 'S') + ' FOUND.';
+        }
+      }
+    };
+    await Promise.all([worker(), worker()]);
+  }
+}
+$('svwPhotos').addEventListener('click', () => { track('save_photos_open'); $('svPhIn').click(); });
+$('svPhIn').addEventListener('change', () => {
+  const fs = Array.from($('svPhIn').files || []);
+  $('svPhIn').value = '';
+  phFlow(fs).catch(() => { $('svSt').textContent = 'SOMETHING TRIPPED READING THOSE — TRY AGAIN.'; });
+});
+
 /* Round 24: the share-sheet door teaches itself once — only the lines
    that apply to this device are shown */
 $('svwShare').addEventListener('click', () => {

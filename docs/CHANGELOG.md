@@ -3,6 +3,21 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.3: your photos find their places, in daylight
+The camera-roll flow — buried in the old planner since Round 14c —
+surfaced where new users actually are: a "From your photos" door in
+the save sheet. Photos are read ON DEVICE (exif-lite): only their
+coordinates are compared, the files never upload. Photos cluster by
+where they were taken; a cluster within 250 m of an atlas place
+matches free and lands as a ready-to-save row with its own thumbnail
+("2 PHOTOS · 10 M AWAY"); signed in, an uncovered spot earns one live
+nearby lookup (capped at 10 per batch, two at a time — the planner's
+own cadence) and comes back "FOUND LIVE FROM THE GPS"; anonymous, the
+uncovered spots get the honest sign-in line; photos without location
+get theirs ("screenshots usually don't"). Saving reuses the sheet's
+existing machinery — curated rows and the live-door mint — so photo
+saves land on top of This week like any other.
+
 ## 29 Nov 2026 — Round 24.2: the share path lands in daylight
 Guy phone-tested 24.1 ("everything works amazingly") with one catch:
 sharing from Google Maps via the iOS Shortcut landed on /app/save —
