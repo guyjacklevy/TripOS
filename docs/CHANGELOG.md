@@ -3,6 +3,22 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 27: every number belongs to its collection
+Guy's audit walk found the composer lying about scope. Root causes,
+all fixed: (1) a special case for the LEGACY unscoped link made the
+dominant collection's composer count the whole world — "Gift your
+Tel Aviv-Yafo — 61 places" over a 12-place collection, "everything
+146" counting Bali's 154 trip check-ins. The composer's numbers are
+now ALWAYS the chosen collection's. (2) That legacy link was also
+pinned to whichever collection happened to be biggest (its OPENED 22
+· KEPT 11 pill sat on the Tel Aviv card) — it now lives only in the
+links sheet, honestly named "Your places", still live and revocable;
+each card's pill shows that collection's OWN link only. (3) The
+been-vs-saved gap named: a collection view whose destination holds
+check-ins that aren't saves now says "+154 BEEN-TO — THEY RIDE IN
+'EVERYTHING' GIFTS", so the composer's bigger number has a visible
+reason. Nothing shipped by existing links changed.
+
 ## 29 Nov 2026 — Round 26: the sender's one-liner rides with the place
 The carried question answered: why Maya vouches for THIS one. In a
 collection, every place row now has a quiet ✎ — one line, 140

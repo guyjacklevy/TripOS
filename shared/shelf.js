@@ -425,9 +425,11 @@ function render(m) {
     });
     /* the card's pill carries the CURRENT collection's own main link —
        its destination row without a category, else the legacy row (17.9) */
+    /* Round 27: the card's pill shows the current collection's OWN link
+       only — the legacy unscoped link is listed in the sheet, not
+       pinned here */
     const mainShare =
-      m.shares.find((s) => !s.category && String(s.destination || '').toLowerCase() === (m.currentSlug || '')) ||
-      m.shares.find((s) => !s.category && !s.destination) || null;
+      m.shares.find((s) => !s.category && String(s.destination || '').toLowerCase() === (m.currentSlug || '')) || null;
     m.shares.forEach((s) => {
       fetch(cfg.url + '/functions/v1/profile?echo=' + encodeURIComponent(s.token))
         .then((r) => (r.ok ? r.json() : null))
@@ -546,9 +548,10 @@ function liveRowFor(destSlug, catSlug) {
   const k = shareKey(destSlug, catSlug);
   if (catSlug) return CTX.shares.get(k) || null; /* category links never map to legacy */
   const d = String(destSlug || '').toLowerCase();
-  return CTX.shares.get(d) ||
-    (d && d === CTX.dominant ? CTX.shares.get('') : null) ||
-    (!d ? CTX.shares.get('') : null) || null;
+  /* Round 27: the legacy unscoped link belongs to NO collection — it
+     lives (honestly labeled) in the links sheet only, never pinned to
+     whichever collection happens to be biggest */
+  return CTX.shares.get(d) || (!d ? CTX.shares.get('') : null) || null;
 }
 function openComposer(destSlug) {
   if (!CTX || !CTX.user) return;
@@ -571,7 +574,10 @@ function openComposer(destSlug) {
   const paint = () => {
     GC_DEST = dest;
     live = liveRowFor(dest, gcat);
-    const scopeD = (live && !live.destination && !gcat) ? null : dest;
+    /* Round 27 (Guy's audit): the composer's numbers are ALWAYS the
+       chosen collection's — the legacy-unscoped special case made the
+       dominant collection count the whole world (Tel Aviv — 146?!) */
+    const scopeD = dest;
     const all = giftable('all', scopeD, gcat);
     const keep = giftable('keepers', scopeD, gcat);
     /* the live row seeds the pick ONCE; after that the chips own it
@@ -1552,8 +1558,18 @@ function renderCollection(slug) {
   $('cvGift').hidden = false;
   $('cvGift').onclick = () => openComposer(slug === '—' ? false : slug);
   const been = g.items.filter((r) => CTX.stampSet.has(String(r.curated_place_id))).length;
+  /* Round 27: the honest gap — places you've BEEN TO here that aren't
+     saves (the trip's check-ins) ride with "everything" gifts; name
+     them instead of letting the composer's bigger number confuse */
+  let extraBeen = 0;
+  CTX.stampSet.forEach((id) => {
+    if (CTX.savedSet.has(id)) return;
+    const c = CTX.cmap.get(id);
+    if (c && String(c.destination || '').toLowerCase() === slug) extraBeen++;
+  });
   $('cvCt').textContent = g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') +
-    (been ? ' · ✓ BEEN TO ' + been : '');
+    (been ? ' · ✓ BEEN TO ' + been : '') +
+    (extraBeen ? ' · +' + extraBeen + ' BEEN-TO — THEY RIDE IN “EVERYTHING” GIFTS' : '');
   const covers = g.items
     .map((r) => {
       const id = String(r.curated_place_id);
