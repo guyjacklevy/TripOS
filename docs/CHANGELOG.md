@@ -3,6 +3,20 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.8: the photo session is sacred
+Guy's third live test found the big one: typing a place name (via the
+type-it door) wiped the WHOLE photo session — every other pending
+photo gone, re-pick everything from the album. Fixed at the root: the
+photo session now lives in one node that nothing destroys. TYPE IT
+opens an inline search right where the photo is (same ladder: atlas
+first, live text search signed-in), its results land inside that
+photo's own group, and every other photo stays. A search typed in the
+main bar keeps the session too — results on top, then "— YOUR PHOTOS,
+STILL HERE —" and the session below. Closing and reopening the sheet
+keeps it as well (the fresh-room rule now clears everything EXCEPT a
+photo session). Twenty photos picked once stay picked until they're
+dealt with.
+
 ## 29 Nov 2026 — Round 24.7: every group knows its photo, every chain has a last door
 Guy's second live test, three fixes. One: google's candidate list was
 a dead end when none fit — every live-lookup group now ends with

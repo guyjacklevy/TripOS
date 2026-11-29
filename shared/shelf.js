@@ -715,6 +715,14 @@ async function svSearch(q) {
   q = String(q || '').trim();
   if (!q) return;
   try { $('svWays').hidden = true; } catch (_) {}
+  /* 24.8: a typed search never destroys a photo session — the session
+     node is lifted out and re-attached under the results */
+  const ps = $('phSession');
+  const rePhoto = () => {
+    if (!ps) return;
+    $('svRows').insertAdjacentHTML('beforeend', '<p class="svnote">— YOUR PHOTOS, STILL HERE —</p>');
+    $('svRows').appendChild(ps);
+  };
   /* Round 24: a pasted link (or a message wrapping one) resolves to the
      place name first; typed names pass straight through. */
   if (/https?:\/\//i.test(q)) {
@@ -741,6 +749,7 @@ async function svSearch(q) {
     if (!got) {
       $('svSt').textContent = 'THAT LINK DOESN’T CARRY THE PLACE NAME — TYPE IT AND I’LL FIND IT.';
       $('svRows').innerHTML = '';
+      rePhoto();
       return;
     }
     q = got;
@@ -780,6 +789,7 @@ async function svSearch(q) {
     $('svSt').textContent = html ? '' : 'NOTHING MATCHED — TRY FEWER WORDS.';
   }
   $('svRows').innerHTML = html;
+  rePhoto();
 }
 async function svSave(btn, kind, i) {
   btn.disabled = true;
@@ -843,7 +853,11 @@ function openSave(src) {
      24.6: and a fresh open IS fresh — last session's rows are gone */
   try {
     $('svWays').hidden = false; $('svwSetup').hidden = true;
+    /* 24.8: a fresh room never throws away a photo session — losing
+       20 picked photos to a reopen is the real crime (Guy's test) */
+    const ps = $('phSession');
     $('svSt').textContent = ''; $('svRows').innerHTML = '';
+    if (ps) $('svRows').appendChild(ps);
   } catch (_) {}
   setTimeout(() => { try { $('svIn').focus(); } catch (_) {} }, 260);
   track('save_open', { via: src || 'fab' });
@@ -1028,7 +1042,9 @@ async function phFlow(files) {
       '<span class="phstrip">' + strip + '</span></span>' +
       '<button type="button" class="sv1 phtype">Type it</button></div>';
   }
-  $('svRows').innerHTML = html + notes.map((t) => '<p class="svnote">' + t + '</p>').join('');
+  /* 24.8: the whole photo session lives in ONE node — searches and
+     sheet reopens move it, never destroy it */
+  $('svRows').innerHTML = '<div id="phSession">' + html + notes.map((t) => '<p class="svnote">' + t + '</p>').join('') + '</div>';
   const pa = $('phAuth');
   if (pa) pa.onclick = () => { $('saveSh').classList.remove('on'); openAuth('save-photos'); };
   const parts = [];
@@ -1089,14 +1105,63 @@ $('svRows').addEventListener('click', (e) => {
   if (ask) { phAsk(+ask.getAttribute('data-c'), ask); return; }
   const sg = e.target.closest('.phsign');
   if (sg) { $('saveSh').classList.remove('on'); openAuth('save-photos'); return; }
-  /* 24.6: the no-GPS card's way forward — back to the top, type it */
+  /* 24.8 (Guy's test): TYPE IT stays IN PLACE — an inline search opens
+     right where the photo is, and the rest of the session survives */
   const tp = e.target.closest('.phtype');
   if (tp) {
-    try { document.querySelector('#saveSh .sh').scrollTop = 0; } catch (_) {}
-    $('svIn').focus();
+    const anchor = tp.closest('p') || tp.closest('.svrow');
+    anchor.insertAdjacentHTML('afterend',
+      '<form class="svform phtf"><input class="svin" type="search" placeholder="name of the place…" autocomplete="off">' +
+      '<button type="submit" class="svgo">Find</button></form><div class="phtr"></div>');
+    const f = anchor.nextElementSibling;
+    if (tp.closest('p')) anchor.remove(); else tp.remove();
+    const inp = f.querySelector('input');
+    f.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      phTypeSearch(inp.value, f.nextElementSibling);
+    });
+    try { inp.focus(); } catch (_) {}
     track('save_photos_type');
   }
 });
+/* the scoped search: results land inside the photo's own group — the
+   same ladder as the sheet (atlas first, live text search signed-in) */
+async function phTypeSearch(q, host) {
+  q = String(q || '').trim();
+  if (!q || !host) return;
+  host.innerHTML = '<p class="svnote">LOOKING…</p>';
+  const { data: hits } = await sb.from('curated_places')
+    .select('id, name, area, category, verified')
+    .ilike('name', '%' + q.replace(/[%_]/g, '') + '%').limit(4);
+  let h = (hits || []).map((p) => {
+    const i = svCurated.push(p) - 1;
+    return phRow(p, i, 'c', '',
+      ([p.category, String(p.area || '').split('/')[0].trim()].filter(Boolean).join(' · ') + (p.verified ? ' · ✓ VERIFIED' : '')).toUpperCase());
+  }).join('');
+  if (SAVE_USER && (hits || []).length < 3) {
+    try {
+      const r = await fetch(cfg.url + '/functions/v1/places-search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey },
+        body: JSON.stringify({ action: 'search', query: q })
+      });
+      const g = r.ok ? await r.json() : null;
+      ((g && g.candidates) || []).filter((c) =>
+        !(hits || []).some((p) => p.name.toLowerCase() === String(c.name).toLowerCase())).slice(0, 3)
+        .forEach((c) => {
+          const gi = svGoogle.push(c) - 1;
+          h += phRow(c, gi, 'g', '', String(c.area || 'found live · not in the atlas yet').toUpperCase());
+        });
+    } catch (_) {}
+  }
+  if (!h) {
+    h = SAVE_USER
+      ? '<p class="svnote">NOTHING MATCHED — TRY FEWER WORDS.</p>'
+      : '<p class="svnote">NOT IN OUR ATLAS YET — <button type="button" class="svauth phsign">SIGN IN</button> AND IT SEARCHES ANYWHERE ON EARTH.</p>';
+  }
+  host.innerHTML = h;
+  track('save_photos_typed', { found: h.indexOf('svrow') !== -1 });
+}
 
 /* Round 24: the share-sheet door teaches itself once — only the lines
    that apply to this device are shown */
