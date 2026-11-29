@@ -838,11 +838,20 @@ document.addEventListener('keydown', (e) => {
 });
 function openSave(src) {
   $('saveSh').classList.add('on');
-  /* Round 24: a fresh open shows the ways in; a search hides them */
-  try { $('svWays').hidden = false; $('svwSetup').hidden = true; } catch (_) {}
+  /* Round 24: a fresh open shows the ways in; a search hides them.
+     24.6: and a fresh open IS fresh — last session's rows are gone */
+  try {
+    $('svWays').hidden = false; $('svwSetup').hidden = true;
+    $('svSt').textContent = ''; $('svRows').innerHTML = '';
+  } catch (_) {}
   setTimeout(() => { try { $('svIn').focus(); } catch (_) {} }, 260);
   track('save_open', { via: src || 'fab' });
 }
+/* Round 24.6: every sheet's ✕ — the way out is always visible */
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('.shclose');
+  if (c) c.closest('.shw').classList.remove('on');
+});
 /* ── Round 24.3: FROM YOUR PHOTOS — the import-first matcher (Round
    14c) surfaced in daylight. Photos are read ON DEVICE (exif-lite):
    only coordinates are compared, the files never leave the phone.
@@ -998,7 +1007,15 @@ async function phFlow(files) {
       ' NOT IN THE ATLAS — <button type="button" class="svauth" id="phAuth">SIGN IN</button> AND THEY’RE LOOKED UP LIVE. (PICK THE PHOTOS AGAIN AFTER — THEY NEVER LEFT YOUR PHONE.)');
   }
   if (over.length) notes.push(over.length + ' MORE UNCOVERED SPOT' + (over.length === 1 ? '' : 'S') + ' — LOOKUPS STOP AT ' + PH_LOOKUP_CAP + ' PER BATCH; SAVE THESE, THEN PICK THE REST AGAIN.');
-  if (loose.length) notes.push(ph(loose.length) + ' CARR' + (loose.length === 1 ? 'IES' : 'Y') + ' NO LOCATION — SCREENSHOTS USUALLY DON’T.');
+  /* Round 24.6 (Guy's test): a photo without GPS gets a CARD, not a
+     footnote — what we did, why it found nothing, and the way forward */
+  if (loose.length) {
+    const lu = thumbOf({ photos: [loose[0]] });
+    html += '<div class="svrow"><img class="phth" alt="" src="' + esc(lu) + '">' +
+      '<span class="n">' + (loose.length === 1 ? 'No location in this photo' : 'No location in ' + loose.length + ' of these') +
+      '<span>' + esc('WE READ ' + (loose.length === 1 ? 'IT' : 'THEM') + ' ON YOUR PHONE — NO GPS IN THE FILE. SCREENSHOTS AND SOME SHARED PHOTOS DON’T CARRY IT.') + '</span></span>' +
+      '<button type="button" class="sv1 phtype">Type it</button></div>';
+  }
   $('svRows').innerHTML = html + notes.map((t) => '<p class="svnote">' + t + '</p>').join('');
   const pa = $('phAuth');
   if (pa) pa.onclick = () => { $('saveSh').classList.remove('on'); openAuth('save-photos'); };
@@ -1006,9 +1023,14 @@ async function phFlow(files) {
   if (nSure) parts.push(nSure + ' MATCHED');
   if (nAsks + askNow.length) parts.push((nAsks + askNow.length) + ' TO PICK');
   if (loose.length) parts.push(loose.length + ' WITHOUT LOCATION');
-  $('svSt').textContent = parts.length
+  const interactive = nSure + nAsks + askNow.length;
+  $('svSt').textContent = interactive
     ? files.length + ' PHOTO' + (files.length === 1 ? '' : 'S') + ' → ' + parts.join(' · ') + '. YOU RULE EVERY ROW.'
-    : (asks.length ? '' : 'NO PLACES FOUND IN THESE — TRY ONES TAKEN OUT AND ABOUT.');
+    : loose.length
+      ? 'WE LOOKED — NO GPS IN ' + (loose.length === files.length
+          ? (files.length === 1 ? 'THAT PHOTO' : 'THOSE PHOTOS')
+          : loose.length + ' OF THOSE') + '.'
+      : (asks.length ? '' : 'NO PLACES FOUND IN THESE — TRY ONES TAKEN OUT AND ABOUT.');
   track('save_photos', { n: files.length, matched: nSure, picks: nAsks, lookups: askNow.length, loose: loose.length, anon: !SAVE_USER });
 
   if (askNow.length) {
@@ -1053,7 +1075,14 @@ $('svRows').addEventListener('click', (e) => {
   const ask = e.target.closest('.phask');
   if (ask) { phAsk(+ask.getAttribute('data-c'), ask); return; }
   const sg = e.target.closest('.phsign');
-  if (sg) { $('saveSh').classList.remove('on'); openAuth('save-photos'); }
+  if (sg) { $('saveSh').classList.remove('on'); openAuth('save-photos'); return; }
+  /* 24.6: the no-GPS card's way forward — back to the top, type it */
+  const tp = e.target.closest('.phtype');
+  if (tp) {
+    try { document.querySelector('#saveSh .sh').scrollTop = 0; } catch (_) {}
+    $('svIn').focus();
+    track('save_photos_type');
+  }
 });
 
 /* Round 24: the share-sheet door teaches itself once — only the lines
@@ -1076,7 +1105,7 @@ $('saveSh').addEventListener('click', (e) => { if (e.target === $('saveSh')) $('
 $('svForm').addEventListener('submit', (e) => { e.preventDefault(); svSearch($('svIn').value); });
 $('svRows').addEventListener('click', (e) => {
   const b = e.target.closest('.sv1');
-  if (b && !b.disabled) svSave(b, b.getAttribute('data-k'), +b.getAttribute('data-i'));
+  if (b && !b.disabled && !b.classList.contains('phtype')) svSave(b, b.getAttribute('data-k'), +b.getAttribute('data-i'));
 });
 
 /* ── THE SIGN-IN SHEET (Round 18): the threshold stays in daylight.

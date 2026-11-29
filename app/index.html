@@ -163,9 +163,17 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 .shw.on{opacity:1;pointer-events:auto}
 .sh{width:100%;max-width:430px;background:var(--card);border-radius:18px 18px 0 0;position:relative;
   padding:14px 20px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -14px 44px rgba(40,30,10,.3);
-  transform:translateY(24px);transition:transform .25s cubic-bezier(.2,.9,.3,1)}
+  transform:translateY(24px);transition:transform .25s cubic-bezier(.2,.9,.3,1);
+  /* Round 24.6: a sheet never outgrows the screen — it scrolls */
+  max-height:86vh;max-height:86dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .shw.on .sh{transform:none}
 .sh .grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:0 auto}
+/* Round 24.6: the way out is always visible — ✕ rides the scroll */
+.shtop{position:sticky;top:-14px;z-index:3;height:0;display:flex;justify-content:flex-end}
+.shclose{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--dim);
+  font-size:.95rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-family:var(--body);
+  box-shadow:0 2px 10px rgba(40,30,10,.12)}
+.shclose:active{transform:scale(.92)}
 .sh h3{margin:14px 0 0;font-size:1.05rem;font-weight:900}
 .sh .s{font-family:var(--mono);font-size:.54rem;letter-spacing:.08em;color:var(--soft);margin-top:3px}
 .sh .mid{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:12px;
@@ -402,6 +410,7 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 
 <div class="shw" id="linksSh"><div class="sh">
   <div class="grab"></div>
+  <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
   <h3>Your links</h3>
   <p class="s">ONE LINK ANSWERS “WHERE SHOULD I GO?” — THE ECHO COMES BACK AS COUNTS, NEVER NAMES</p>
   <div id="linkRows"></div>
@@ -410,6 +419,7 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 
 <div class="shw" id="saveSh"><div class="sh">
   <div class="grab"></div>
+  <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
   <h3>Save a place</h3>
   <p class="s">THE ONE A FRIEND MENTIONED, THE ONE FROM A REEL — CATCH IT BEFORE IT'S GONE</p>
   <form class="svform" id="svForm">
@@ -432,6 +442,7 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 
 <div class="shw" id="giftSh"><div class="sh">
   <div class="grab"></div>
+  <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
   <h3 id="gcH">Gift your collection</h3>
   <p class="s">ONE LINK, PERSON TO PERSON — THE PLACES ARE THE GIFT</p>
   <div class="dchips" id="gcDests" hidden></div>
@@ -447,6 +458,7 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 
 <div class="shw" id="authSh"><div class="sh">
   <div class="grab"></div>
+  <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
   <h3>Keep your places forever</h3>
   <p class="s">FREE · NO PASSWORD · EVERYTHING KEPT IN THIS BROWSER COMES WITH YOU</p>
   <button type="button" class="mid" id="auGoogle">Continue with Google</button>
@@ -464,6 +476,7 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 
 <div class="shw" id="storySh"><div class="sh">
   <div class="grab"></div>
+  <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
   <h3 id="stH">A story card</h3>
   <p class="s">9:16 FOR YOUR STORY — “⚑ GET THE PLACE” SENDS THEM TO THE LINK IN YOUR BIO</p>
   <div class="stpick" id="stPick"></div>

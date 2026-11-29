@@ -3,6 +3,19 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.6: the dead ends die (Guy's phone test)
+Two traps from the live test, both fixed. One: a photo without GPS
+ended in a near-silent footnote — now it gets a CARD with the photo
+itself: "No location in this photo — we read it on your phone, no GPS
+in the file; screenshots and some shared photos don't carry it", a
+loud status line ("WE LOOKED — NO GPS IN THAT PHOTO"), and a "Type
+it" button that jumps back to the search as the way forward. Two: a
+long options list grew past the screen with no scroll and no way
+back — sheets now cap at 86% of the screen and scroll inside, every
+sheet (save, gift, links, sign-in, story) wears a sticky ✕ that stays
+visible however deep you scroll, and reopening the save sheet starts
+a fresh room (last session's rows gone).
+
 ## 29 Nov 2026 — Round 24.5: photos ask, never guess (the check-in grammar)
 Guy's phone test caught it: two photos, two WRONG places — GPS names
 an area, not an answer, exactly the lesson the check-in taught. The
