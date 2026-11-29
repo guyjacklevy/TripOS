@@ -3,6 +3,16 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 29 Nov 2026 — Round 24.4: the nudge after the first save
+The round's last piece: right after a save lands ("KEPT — IT'S ON TOP
+OF YOUR SHELF"), one extra line — "NEXT TIME, SKIP THE TYPING — SAVE
+STRAIGHT FROM GOOGLE MAPS" — opens the one-time share-sheet setup.
+Shown once per browser, only after the value has been felt, never a
+gate. With this, Round 24 (the save-verb round) is complete: the
+sheet eats anything pasted, teaches its ways in, matches photos on
+device, the share path lands in daylight, and the faster way is
+taught at the right moment.
+
 ## 29 Nov 2026 — Round 24.3: your photos find their places, in daylight
 The camera-roll flow — buried in the old planner since Round 14c —
 surfaced where new users actually are: a "From your photos" door in

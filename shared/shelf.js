@@ -813,6 +813,22 @@ async function svSave(btn, kind, i) {
   btn.classList.add('done');
   btn.textContent = 'On your list ✓';
   $('svSt').textContent = 'KEPT — IT’S ON TOP OF YOUR SHELF.';
+  /* Round 24.4: the value has been felt once — ONE line teaches the
+     faster way in, once per browser, never a gate */
+  try {
+    if (!localStorage.getItem('pv_share_nudge')) {
+      localStorage.setItem('pv_share_nudge', '1');
+      $('svSt').innerHTML = 'KEPT — IT’S ON TOP OF YOUR SHELF.<br>' +
+        'NEXT TIME, SKIP THE TYPING — <button type="button" class="svauth" id="svNudge">SAVE STRAIGHT FROM GOOGLE MAPS</button>.';
+      $('svNudge').onclick = () => {
+        $('svWays').hidden = false;
+        $('svwSetup').hidden = false;
+        track('save_share_setup_open', { via: 'nudge' });
+        try { $('svwSetup').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+      };
+      track('save_nudge_shown');
+    }
+  } catch (_) {}
   /* the shelf re-boots quietly: the save appears in This week */
   if (SAVE_USER) bootSigned(SAVE_USER).catch(() => {});
   else bootAnon();
