@@ -1188,17 +1188,27 @@ async function phFlow(files) {
        gets its own row and its own Type-it, so the answer always
        belongs to a photo you can see */
     html += '<p class="svnote">' + esc('NO GPS IN ' + (loose.length === 1 ? 'THIS FILE' : 'THESE ' + loose.length + ' FILES') +
-      ' — SCREENSHOTS, WHATSAPP PHOTOS AND SHOTS TAKEN WITH LOCATION OFF ARRIVE WITHOUT IT. NAME ' +
+      ' — SCREENSHOTS, WHATSAPP PHOTOS, AND SHOTS TAKEN RIGHT HERE WITH THE CAMERA BUTTON ALL ARRIVE WITHOUT IT. NAME ' +
       (loose.length === 1 ? 'IT' : 'EACH ONE') + ':') + '</p>';
     loose.forEach((meta, li) => {
       const u = URL.createObjectURL(files[meta.i]);
       phUrls.push(u);
       phFiles.set(u, { file: files[meta.i], time: meta.time });
       const w = phWhen({ photos: [meta] });
+      /* Round 32 (Guy's camera test): a photo taken moments ago through
+         the camera button NEVER carries GPS — the phone only geotags
+         album shots. But the photographer is still standing there, so
+         the honest door is the phone's live location, feeding the same
+         options grammar. Older GPS-less photos keep the type door. */
+      const fresh = files[meta.i].lastModified && (Date.now() - files[meta.i].lastModified) < 3 * 3600e3;
       html += '<div class="svrow"><img class="phth" alt="" src="' + esc(u) + '">' +
         '<span class="n">Photo ' + (li + 1) + (w ? ' · ' + esc(w) : '') +
-        '<span>NO GPS IN THE FILE — TYPE WHERE IT WAS</span></span>' +
-        '<button type="button" class="sv1 phtype">Type it</button></div>';
+        '<span>' + (fresh
+          ? 'JUST TAKEN — CAMERA SHOTS CARRY NO LOCATION. STILL THERE?'
+          : 'NO GPS IN THE FILE — TYPE WHERE IT WAS') + '</span></span>' +
+        (fresh
+          ? '<button type="button" class="sv1 phloc">◉ I’m here</button>'
+          : '<button type="button" class="sv1 phtype">Type it</button>') + '</div>';
     });
   }
   /* 24.8: the whole photo session lives in ONE node — searches and
@@ -1272,6 +1282,63 @@ $('svRows').addEventListener('click', async (e) => {
   }
   const ask = e.target.closest('.phask');
   if (ask) { phAsk(+ask.getAttribute('data-c'), ask); return; }
+  /* ── Round 32: ◉ I'M HERE on a just-taken photo — the phone's live
+     location stands in for the GPS the camera button never writes.
+     Same grammar: options with distances, you rule, type door last —
+     and the photo stays attached, so USE YOUR PHOTO follows the save. */
+  const lc = e.target.closest('.phloc');
+  if (lc) {
+    const row = lc.closest('.svrow');
+    lc.disabled = true;
+    lc.textContent = '⟳';
+    let pos = null;
+    try {
+      pos = await new Promise((res, rej) =>
+        navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 12000, maximumAge: 120000 }));
+    } catch (_) {}
+    if (!pos) {
+      lc.disabled = false;
+      lc.textContent = '◉ I’m here';
+      row.insertAdjacentHTML('afterend',
+        '<p class="svnote">COULDN’T GET A LOCATION — ALLOW IT IN YOUR BROWSER, OR <button type="button" class="svauth phtype">TYPE ITS NAME</button>.</p>');
+      track('save_photo_loc', { found: -1 });
+      return;
+    }
+    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+    /* a synthetic cluster so the group machinery (distances, rows)
+       speaks the same language */
+    const k = PH.push({ cluster: { lat, lng, photos: [] }, thumb: '' }) - 1;
+    let h = '', n = 0;
+    const names = [];
+    try {
+      const { data: pool } = await sb.from('curated_places')
+        .select('id, name, area, category, verified, lat, lng')
+        .not('lat', 'is', null).limit(1000);
+      (pool || []).map((p) => ({ p, d: phKm(lat, lng, p.lat, p.lng) }))
+        .filter((x) => x.d <= 0.6).sort((a, b) => a.d - b.d).slice(0, 5)
+        .forEach((x) => {
+          const ci = svCurated.push(x.p) - 1;
+          names.push(x.p.name.toLowerCase());
+          n++;
+          h += phRow(x.p, ci, 'c', '',
+            (phM(x.d) + ' AWAY · ' + [x.p.category, String(x.p.area || '').split('/')[0].trim()].filter(Boolean).join(' · ')).toUpperCase());
+        });
+    } catch (_) {}
+    if (SAVE_USER) {
+      try {
+        const cands = (await phNearby(k)).filter((c) => names.indexOf(String(c.name).toLowerCase()) < 0);
+        n += Math.min(cands.length, 4);
+        h += phGRows(k, cands);
+      } catch (_) {}
+    } else if (!n) {
+      h += '<p class="svnote"><button type="button" class="svauth phsign">NOT THERE? SIGN IN AND ASK LIVE</button></p>';
+    }
+    track('save_photo_loc', { found: n, anon: !SAVE_USER });
+    row.insertAdjacentHTML('afterend', '<div class="phgrp">' +
+      (n ? h : h + '<p class="svnote">NOTHING KNOWN RIGHT HERE.</p>') + PH_TYPE_DOOR + '</div>');
+    lc.remove();
+    return;
+  }
   const sg = e.target.closest('.phsign');
   if (sg) { $('saveSh').classList.remove('on'); openAuth('save-photos'); return; }
   /* 24.12: WRONG ONE? UNDO — the save is taken back and the options
@@ -1544,7 +1611,7 @@ function phFold(grp, row) {
 }
 $('svRows').addEventListener('click', async (e) => {
   const b = e.target.closest('.sv1');
-  if (!b || b.disabled || b.classList.contains('phtype')) return;
+  if (!b || b.disabled || b.classList.contains('phtype') || b.classList.contains('phloc')) return;
   const row = b.closest('.svrow');
   const grp = b.closest('.phgrp');
   /* 24.11: tapping an already-saved option ANSWERS the question — the

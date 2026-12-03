@@ -3,6 +3,20 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 3 Dec 2026 — Round 32: the camera-button photo finds its place
+Guy took a photo right in the picker and was told "no GPS" — correct
+but baffling. The truth: a photo taken through the browser's camera
+button NEVER carries GPS (phones only geotag album shots); album
+picks keep it, direct captures don't. The fix is honest: a GPS-less
+photo taken within the last 3 hours now gets "◉ I'm here" — the
+phone's live location stands in, feeding the same grammar (options
+within 600 m, nearest first with distances, atlas then live, type
+door last), with the photo still attached so ✦ USE YOUR PHOTO
+follows the save. Older GPS-less photos keep the type door, and the
+no-GPS note now names the camera button among the causes. Also
+restored: the photo session's Done button lost its dress when Round
+31 retired the old door style — it has its own now.
+
 ## 3 Dec 2026 — Round 31: a quiet save sheet, and CHECK IN joins it
 The save sheet redesigned Apple-quiet: one search field (the paste
 hint moved into its placeholder), then one grouped list of three

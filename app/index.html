@@ -280,7 +280,12 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 .cvnw{margin:8px 0 2px}
 .cvnw .svform{margin-top:0}
 /* Round 24.12: the finish door */
-.phdone{margin-top:16px}
+/* Round 32: the photo session's Done door keeps its own dress — the
+   generic .svwdoor it wore left with the Round 31 redesign */
+.phdone{display:block;width:100%;text-align:left;margin-top:16px;background:var(--paper);border:1px solid var(--line);
+  border-radius:11px;padding:11px 13px;cursor:pointer;font-family:var(--body);font-weight:800;font-size:.84rem;color:var(--ink)}
+.phdone span{display:block;font-family:var(--mono);font-weight:500;font-size:.5rem;letter-spacing:.06em;color:var(--soft);margin-top:3px}
+.phdone:active{transform:scale(.98)}
 /* Round 24.8: the inline type-it search, in place */
 .phtf{margin-top:10px}
 .phtf .svin{min-height:42px}
