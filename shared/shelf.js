@@ -376,12 +376,23 @@ function render(m) {
     $('weekInv').hidden = false;
   }
 
-  /* the ask row */
-  if (m.signed && (m.shares.length || m.destinations.length)) {
-    $('askSub').textContent = 'ANSWER WITH ONE LINK' +
-      (m.destinations.length ? ' — ' + m.destinations.slice(0, 4).join(' · ').toUpperCase() : '');
-    $('ask').hidden = false;
-    $('ask').onclick = openSheet;
+  /* Round 30: the SHARE half of the top bar knows its own state —
+     links live → the echo sheet; places but no link yet → straight to
+     the composer; anonymous → the honest sign-in step (links need one) */
+  const shareSub = $('actShareSub');
+  const hasPlaces = !!(m.current || m.week.length || (m.rest && m.rest.length));
+  if (!m.signed) {
+    shareSub.textContent = 'SIGN IN FIRST — FREE, ONE TAP';
+    $('actShare').onclick = () => { track('share_top', { signed: false }); openAuth('share-top'); };
+  } else if (m.shares.length) {
+    shareSub.textContent = m.shares.length + ' LINK' + (m.shares.length === 1 ? '' : 'S') + ' LIVE — OPENS & KEEPS INSIDE';
+    $('actShare').onclick = () => { track('share_top', { signed: true, links: m.shares.length }); openSheet(); };
+  } else if (hasPlaces) {
+    shareSub.textContent = 'GIFT A COLLECTION — ONE LINK';
+    $('actShare').onclick = () => { track('share_top', { signed: true, links: 0 }); openComposer(m.currentSlug || false); };
+  } else {
+    shareSub.textContent = 'SAVE A PLACE FIRST — THEN GIFT IT';
+    $('actShare').onclick = () => { track('share_top', { signed: true, links: 0, empty: true }); openSheet(); };
   }
 
   /* the current collection */
@@ -1407,7 +1418,8 @@ $('svwShare').addEventListener('click', () => {
 });
 if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) $('svwAndroid').hidden = true;
 else if (/Android/i.test(navigator.userAgent)) $('svwIos').hidden = true;
-$('fabSave').addEventListener('click', () => openSave('fab'));
+/* Round 30: the fab moved to the top of the screen — same door */
+$('actSave').addEventListener('click', () => openSave('top'));
 /* Round 23: the new-collection tile and the empty-state line both open
    the save sheet — the loop starts with a save, never a world-jump */
 $('shelfGrid').addEventListener('click', (e) => {
@@ -1522,7 +1534,7 @@ $('auCodeForm').addEventListener('submit', async (e) => {
    Your places of one destination, grouped by area with their marks,
    the collection's own gift door on top. Hash-routed (#c/<slug>) so
    back works and a save re-boot keeps the open view. ── */
-const SHELF_SECTIONS = ['week', 'ask', 'cur', 'shelfGrid', 'signin', 'recSec'];
+const SHELF_SECTIONS = ['actbar', 'week', 'cur', 'shelfGrid', 'signin', 'recSec'];
 function showShelf() {
   $('collView').hidden = true;
   SHELF_SECTIONS.forEach((id) => {

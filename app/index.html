@@ -153,11 +153,20 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
   background:none;border:0;cursor:pointer;font-family:var(--body);padding:0}
 .tabs .on{color:var(--ink)}
 .tabs i{font-style:normal;font-size:1.05rem}
-.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:41;
-  display:flex;align-items:center;gap:7px;min-height:50px;padding:0 18px;border-radius:999px;cursor:pointer;
-  background:var(--green);color:#fff;font-weight:900;font-size:.9rem;font-family:var(--body);text-decoration:none;
-  box-shadow:0 10px 26px rgba(13,122,94,.4)}
-.fab:active{transform:scale(.96)}
+/* ── Round 30: the two verbs on top — SAVE and SHARE are the screen's
+   first row, equal halves, loud tap targets (the fab moved up here) ── */
+.actbar{display:flex;gap:10px;margin:18px 0 0}
+.abtn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+  border-radius:16px;padding:13px 14px;cursor:pointer;text-align:left;font-family:var(--body);
+  background:var(--card);border:1.5px solid var(--line);color:var(--ink);
+  box-shadow:0 2px 8px rgba(40,30,10,.06)}
+.abtn b{font-size:.92rem;font-weight:900;letter-spacing:-.01em}
+.abtn span{font-family:var(--mono);font-size:.5rem;letter-spacing:.07em;color:var(--soft);
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.abtn.em{background:var(--green);border-color:var(--green);color:#fff;
+  box-shadow:0 6px 18px rgba(13,122,94,.32)}
+.abtn.em span{color:rgba(255,255,255,.78)}
+.abtn:active{transform:scale(.97)}
 
 .shw{position:fixed;inset:0;z-index:50;background:rgba(35,35,30,.42);display:flex;align-items:flex-end;justify-content:center;
   opacity:0;pointer-events:none;transition:opacity .25s ease-out}
@@ -351,6 +360,12 @@ button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
       </div>
     </header>
 
+    <!-- Round 30: save + share live on top — the week moved beneath them -->
+    <div class="actbar" id="actbar">
+      <button type="button" class="abtn em" id="actSave"><b>⚑ Save a place</b><span>PASTE · PHOTOS · TYPE IT</span></button>
+      <button type="button" class="abtn" id="actShare"><b>⤴ Share</b><span id="actShareSub">ONE LINK, PERSON TO PERSON</span></button>
+    </div>
+
     <p class="loopline" id="loopLine" hidden>⚑ SAVE A PLACE → IT BECOMES A COLLECTION → GIFT IT WITH ONE LINK</p>
 
     <div class="week" id="week" hidden>
@@ -363,11 +378,6 @@ button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
       <span class="q" id="tripBandQ">On a trip now<span id="tripBandSub">TODAY · ROUTE · CONCIERGE</span></span>
       <span class="chev">›</span>
     </a>
-
-    <button type="button" class="ask" id="ask" hidden>
-      <span class="q">Someone asked for recs?<span id="askSub">ANSWER WITH ONE LINK</span></span>
-      <span class="chev">›</span>
-    </button>
 
     <div class="coll" id="cur" hidden>
       <div class="strip" id="curStrip"></div>
@@ -425,7 +435,6 @@ button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
   </div>
 </div>
 
-<button type="button" class="fab" id="fabSave">⚑ Save a place</button>
 <nav class="tabs">
   <!-- Round 25.1: SHELF is a real tab — it brings you home from
        YOU or a collection (it was an inert you-are-here span) -->
