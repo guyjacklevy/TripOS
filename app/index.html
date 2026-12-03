@@ -244,12 +244,23 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 .svrow .sv1.done{background:var(--green);color:#fff;border-color:var(--green)}
 .svrow .sv1:disabled{opacity:.55}
 /* Round 24: the ways in — paste hint + the share-sheet door */
-.svways{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
-.svwh{margin:0;font-family:var(--mono);font-size:.54rem;letter-spacing:.08em;color:var(--soft);line-height:1.8}
-.svwdoor{display:block;width:100%;text-align:left;margin-top:10px;background:var(--paper);border:1px solid var(--line);
-  border-radius:11px;padding:11px 13px;cursor:pointer;font-family:var(--body);font-weight:800;font-size:.84rem;color:var(--ink)}
-.svwdoor span{display:block;font-family:var(--mono);font-weight:500;font-size:.5rem;letter-spacing:.06em;color:var(--soft);margin-top:3px}
-.svwdoor:active{transform:scale(.98)}
+.svways{margin-top:16px}
+/* ── Round 31: the ways in — one grouped list, Apple-quiet. Icon tile,
+   a title, one sentence, a chevron: nothing shouts. ── */
+.svmenu{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.svitem{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:11px 14px;cursor:pointer;
+  background:none;border:0;border-top:1px solid var(--line);text-align:left;font-family:var(--body);color:var(--ink)}
+.svmenu .svitem:first-child{border-top:0}
+.svitem:active{background:rgba(35,35,30,.05)}
+.svic{flex:none;width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-style:normal;font-size:1.02rem;color:#fff}
+.ic-ck{background:var(--green)}
+.ic-ph{background:var(--amber)}
+.ic-gm{background:#3b6fb5}
+.svtl{flex:1;min-width:0}
+.svtl b{display:block;font-size:.88rem;font-weight:800;letter-spacing:-.01em}
+.svtl span{display:block;font-size:.72rem;color:var(--dim);line-height:1.35;margin-top:1px}
+.svchev{margin-left:auto;color:var(--soft);font-weight:800;flex:none}
 .svwsetup p{margin:8px 0 0;font-size:.8rem;color:var(--dim);line-height:1.55}
 .svwsetup a{color:var(--green);font-weight:700}
 /* Round 24.3: photo rows — a thumb joins the standard save row */
@@ -456,18 +467,27 @@ button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
   <div class="grab"></div>
   <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
   <h3>Save a place</h3>
-  <p class="s">THE ONE A FRIEND MENTIONED, THE ONE FROM A REEL — CATCH IT BEFORE IT'S GONE</p>
+  <!-- Round 31: the sheet goes quiet — one search field, three clean
+       doors (check in · photos · Maps), the long caps copy gone -->
   <form class="svform" id="svForm">
-    <input class="svin" id="svIn" type="search" placeholder="name of the place, or paste a link…" autocomplete="off">
+    <input class="svin" id="svIn" type="search" placeholder="Name, or paste a Google Maps link…" autocomplete="off">
     <button type="submit" class="svgo">Find</button>
   </form>
   <p class="svst" id="svSt"></p>
   <div id="svRows"></div>
   <div class="svways" id="svWays">
-    <p class="svwh">PASTE WORKS TOO — A GOOGLE MAPS LINK, EVEN INSIDE A WHATSAPP MESSAGE.</p>
-    <button type="button" class="svwdoor" id="svwPhotos">⌖ From your photos<span>THEY MATCH THEMSELVES BY WHERE THEY WERE TAKEN — AND NEVER LEAVE YOUR PHONE</span></button>
-    <input type="file" id="svPhIn" accept="image/*" multiple hidden>
-    <button type="button" class="svwdoor" id="svwShare">⌲ Save straight from Google Maps<span>SET UP ONCE — THEN SHARE → PREVOYA, NO TYPING</span></button>
+    <div class="svmenu">
+      <button type="button" class="svitem" id="svwCheckin">
+        <i class="svic ic-ck">◉</i><span class="svtl"><b>Check in</b><span>You’re there now — GPS finds it</span></span><span class="svchev">›</span>
+      </button>
+      <button type="button" class="svitem" id="svwPhotos">
+        <i class="svic ic-ph">⌖</i><span class="svtl"><b>From your photos</b><span>They match where they were taken — nothing uploads</span></span><span class="svchev">›</span>
+      </button>
+      <input type="file" id="svPhIn" accept="image/*" multiple hidden>
+      <button type="button" class="svitem" id="svwShare">
+        <i class="svic ic-gm">⌲</i><span class="svtl"><b>From Google Maps</b><span>Set up once — then Share → Prevoya</span></span><span class="svchev">›</span>
+      </button>
+    </div>
     <div class="svwsetup" id="svwSetup" hidden>
       <p id="svwIos"><strong>iPhone</strong> — add the <a href="https://www.icloud.com/shortcuts/3c5e0f48dade4f3f9d7830f1e1a53ea0" target="_blank" rel="noopener">“Save to Prevoya” shortcut</a>. From then on: any place in Google Maps → Share → Save to Prevoya.</p>
       <p id="svwAndroid"><strong>Android</strong> — open prevoya.app in Chrome, menu → <strong>Add to Home Screen</strong>. Prevoya then appears in every share menu: Google Maps → Share → Prevoya.</p>

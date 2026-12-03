@@ -3,6 +3,20 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 3 Dec 2026 — Round 31: a quiet save sheet, and CHECK IN joins it
+The save sheet redesigned Apple-quiet: one search field (the paste
+hint moved into its placeholder), then one grouped list of three
+doors — Check in, From your photos, From Google Maps — each an icon
+tile, a title and one sentence. The long caps copy is gone.
+CHECK IN is the new third verb: GPS finds where you are, and the
+photo flow's grammar is the law — GPS names an area, never an answer.
+Options within 600 m come nearest-first with distances (atlas first,
+then live for the signed), you rule with "◉ I'm here", and the type
+door is the honest last step. Picking one saves the place AND stamps
+✓ been-to now; an already-saved place still checks in (the stamp is
+the value). Location denied gets a plain sentence and the menu back.
+A check-in never destroys a photo session.
+
 ## 3 Dec 2026 — Round 30: the two verbs on top
 Guy's call: save and share are the product — they must be the most
 accessible, most obvious actions on the shelf. A two-button bar now

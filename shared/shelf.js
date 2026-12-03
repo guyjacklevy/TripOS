@@ -1409,6 +1409,113 @@ async function phTypeSearch(q, host) {
   track('save_photos_typed', { found: h.indexOf('svrow') !== -1 });
 }
 
+/* ── Round 31: CHECK IN — the third verb on the sheet. The grammar is
+   the law from the photo flow: GPS names an AREA, never an answer —
+   options within walking range with distances, you rule, the type door
+   last. Picking one saves it AND stamps ✓ been-to now (signed). ── */
+function ckRow(p, i, kind, sub) {
+  const already = kind === 'c' && (SAVE_USER
+    ? (CTX && CTX.savedSet.has(String(p.id)))
+    : anonMap().has(String(p.id)));
+  /* an already-saved row still checks in (the stamp is the value) —
+     only an anonymous shelf, which can't stamp, gets a dead button */
+  return '<div class="svrow"><span class="n">' + esc(p.name) + '<span>' + sub + '</span></span>' +
+    '<button type="button" class="sv1' + (already ? ' done' : '') + '" data-ck="1" data-k="' + kind + '" data-i="' + i + '"' +
+    (already && !SAVE_USER ? ' disabled' : '') + '>' +
+    (already ? 'On your shelf ✓' : '◉ I’m here') + '</button></div>';
+}
+async function ckStamp(place) {
+  if (!SAVE_USER || !place) return false;
+  try {
+    const { error } = await sb.from('checkins').insert({
+      user_id: SAVE_USER.id, place_id: place.id, place_name: place.name
+    });
+    if (error) throw error;
+    track('place_checkin', { via: 'save-sheet' });
+    bootSigned(SAVE_USER).catch(() => {});
+    return true;
+  } catch (_) { return false; }
+}
+let CK_BUSY = false;
+async function ckFlow() {
+  if (CK_BUSY) return;
+  if (!('geolocation' in navigator)) {
+    $('svSt').textContent = 'NO LOCATION ON THIS DEVICE — TYPE THE NAME INSTEAD.';
+    return;
+  }
+  CK_BUSY = true;
+  try { $('svWays').hidden = true; } catch (_) {}
+  /* a check-in never destroys a photo session (the 24.8 law) */
+  const ps = $('phSession');
+  const rePhoto = () => {
+    if (!ps) return;
+    $('svRows').insertAdjacentHTML('beforeend', '<p class="svnote">— YOUR PHOTOS, STILL HERE —</p>');
+    $('svRows').appendChild(ps);
+  };
+  $('svRows').innerHTML = '';
+  $('svSt').textContent = 'FINDING WHERE YOU ARE…';
+  let pos = null;
+  try {
+    pos = await new Promise((res, rej) =>
+      navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 12000, maximumAge: 120000 }));
+  } catch (_) {}
+  if (!pos) {
+    $('svSt').textContent = 'COULDN’T GET A LOCATION — ALLOW IT IN YOUR BROWSER, OR TYPE THE NAME.';
+    try { $('svWays').hidden = false; } catch (_) {}
+    rePhoto();
+    CK_BUSY = false;
+    track('save_checkin', { found: -1 });
+    return;
+  }
+  const lat = pos.coords.latitude, lng = pos.coords.longitude;
+  let html = '', n = 0;
+  const names = [];
+  try {
+    const { data: pool } = await sb.from('curated_places')
+      .select('id, name, area, category, verified, lat, lng')
+      .not('lat', 'is', null).limit(1000);
+    (pool || []).map((p) => ({ p, d: phKm(lat, lng, p.lat, p.lng) }))
+      .filter((x) => x.d <= 0.6).sort((a, b) => a.d - b.d).slice(0, 5)
+      .forEach((x) => {
+        const ci = svCurated.push(x.p) - 1;
+        names.push(x.p.name.toLowerCase());
+        n++;
+        html += ckRow(x.p, ci, 'c',
+          (phM(x.d) + ' AWAY · ' + [x.p.category, String(x.p.area || '').split('/')[0].trim()].filter(Boolean).join(' · ')).toUpperCase());
+      });
+  } catch (_) {}
+  if (SAVE_USER) {
+    try {
+      const r = await fetch(cfg.url + '/functions/v1/places-search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey },
+        body: JSON.stringify({ action: 'nearby', lat, lng })
+      });
+      const d = r.ok ? await r.json() : null;
+      ((d && d.candidates) || []).filter((c) => names.indexOf(String(c.name).toLowerCase()) < 0).slice(0, 5)
+        .forEach((c) => {
+          const gi = svGoogle.push(c) - 1;
+          n++;
+          const dd = (typeof c.lat === 'number' && typeof c.lng === 'number')
+            ? phM(phKm(lat, lng, c.lat, c.lng)) + ' AWAY' : 'FOUND LIVE';
+          html += ckRow(c, gi, 'g', (dd + ' · ' + String(c.area || 'not in the atlas yet').split('/')[0].trim()).toUpperCase());
+        });
+    } catch (_) {}
+  }
+  track('save_checkin', { found: n, anon: !SAVE_USER });
+  if (!n) {
+    $('svSt').textContent = SAVE_USER
+      ? 'NOTHING KNOWN RIGHT HERE — TYPE THE NAME AND IT SAVES ANYWAY.'
+      : 'NOTHING FROM OUR ATLAS RIGHT HERE — SIGN IN TO ASK LIVE, OR TYPE THE NAME.';
+  } else {
+    $('svSt').textContent = 'YOU’RE AROUND HERE — WHICH ONE IS IT?';
+  }
+  $('svRows').innerHTML = html + PH_TYPE_DOOR;
+  rePhoto();
+  CK_BUSY = false;
+}
+$('svwCheckin').addEventListener('click', () => ckFlow());
+
 /* Round 24: the share-sheet door teaches itself once — only the lines
    that apply to this device are shown */
 $('svwShare').addEventListener('click', () => {
@@ -1443,6 +1550,20 @@ $('svRows').addEventListener('click', async (e) => {
   /* 24.11: tapping an already-saved option ANSWERS the question — the
      group folds to the chosen row; outside a group it just says so */
   if (b.classList.contains('done')) {
+    /* Round 31: a check-in on an already-saved place still stamps —
+       the save existed, the ✓ been-to is the new fact */
+    if (b.getAttribute('data-ck') && SAVE_USER) {
+      b.disabled = true;
+      b.textContent = '⟳';
+      const kk = b.getAttribute('data-k'), ii = +b.getAttribute('data-i');
+      const okk = await ckStamp(kk === 'c' ? svCurated[ii] : svGoogle[ii]);
+      b.textContent = okk ? '✓ Checked in' : 'On your shelf ✓';
+      if (!okk) b.disabled = false;
+      $('svSt').textContent = okk
+        ? '✓ CHECKED IN — IT WAS ALREADY SAVED; NOW IT’S STAMPED BEEN-TO.'
+        : 'THE STAMP DIDN’T STICK — TRY AGAIN.';
+      return;
+    }
     track('save_photos_already', { grouped: !!grp });
     if (grp) {
       phFold(grp, row);
@@ -1463,6 +1584,17 @@ $('svRows').addEventListener('click', async (e) => {
   const ok = await svSave(b, kind, idx);
   if (!ok) return;
   const place = kind === 'c' ? svCurated[idx] : svGoogle[idx];
+  /* Round 31: a check-in pick saves AND stamps been-to, and says so */
+  if (b.getAttribute('data-ck')) {
+    if (SAVE_USER) {
+      const st = await ckStamp(place);
+      b.textContent = st ? '✓ Checked in' : 'On your list ✓';
+      $('svSt').textContent = st
+        ? '✓ CHECKED IN — SAVED AND STAMPED BEEN-TO, ON TOP OF YOUR SHELF.'
+        : 'SAVED — THE BEEN-TO STAMP DIDN’T STICK, BUT THE PLACE IS KEPT.';
+    }
+    return;
+  }
   let upBtn = '';
   if (SAVE_USER && src && phFiles.has(src) && place) {
     const j = phFiles.get(src);
