@@ -3,6 +3,18 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 3 Dec 2026 — Round 30: the two verbs on top
+Guy's call: save and share are the product — they must be the most
+accessible, most obvious actions on the shelf. A two-button bar now
+sits directly under the header, above "This week": ⚑ Save a place
+(green, filled — sub: PASTE · PHOTOS · TYPE IT) and ⤴ Share. The
+corner fab is gone (same door, moved up), and the "Someone asked for
+recs?" row folded away — the Share button IS that door. Share knows
+its own state: links live → the Your-links sheet with the echo; places
+but no link yet → straight to the gift composer; anonymous → the
+sign-in sheet, and the sub-label says so first. The bar hides inside
+a collection view and returns with the shelf home.
+
 ## 29 Nov 2026 — Round 29: the nearest café beats the famous hotel
 The photo lookup's last known weakness: Google's Nearby Search ranks
 by popularity, so the hotel tower outranked the café you sat in.
