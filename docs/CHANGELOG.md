@@ -3,6 +3,18 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 6 Dec 2026 — Round 33: the share side goes quiet too
+The same Apple-quiet pass the save sheet got (R31), now on the share
+surfaces. Sheet subtitles are one grey sentence instead of mono caps
+(links, sign-in, story sheets; the composer's dropped entirely — its
+dynamic title "Gift your Bali — 12 places" says it all). The links
+sheet's rows live in one grouped card with hairline separators, the
+same list language as the save sheet's doors. The composer's scope
+chips speak sentence case, and the message preview became a quiet
+green-edged quote instead of a dashed box. No behavior changed:
+scopes, numbers, note, photos toggle, copy, story card and revoke
+all exactly as they were.
+
 ## 3 Dec 2026 — Round 32: the camera-button photo finds its place
 Guy took a photo right in the picker and was told "no GPS" — correct
 but baffling. The truth: a photo taken through the browser's camera

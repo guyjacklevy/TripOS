@@ -185,12 +185,18 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
   box-shadow:0 2px 10px rgba(40,30,10,.12)}
 .shclose:active{transform:scale(.92)}
 .sh h3{margin:14px 0 0;font-size:1.05rem;font-weight:900}
-.sh .s{font-family:var(--mono);font-size:.54rem;letter-spacing:.08em;color:var(--soft);margin-top:3px}
+/* Round 33: sheet subtitles speak, not shout — one grey sentence */
+.sh .s{font-size:.76rem;color:var(--dim);margin-top:4px;line-height:1.45}
 .sh .mid{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:12px;
   border-radius:999px;background:#1c1c18;border:0;color:var(--paper);font-weight:800;font-size:.88rem;cursor:pointer;
   font-family:var(--body);text-decoration:none}
-.lnk{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--paper);
-  border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+/* Round 33: the links live in ONE grouped card — same quiet list
+   language as the save sheet's doors */
+#linkRows{margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#linkRows:empty{display:none}
+.lnk{display:flex;align-items:center;gap:10px;background:none;
+  border:0;border-top:1px solid var(--line);padding:12px 14px}
+.lnk:first-child{border-top:0}
 .lnk .n{min-width:0;font-size:.82rem;font-weight:800}
 .lnk .n span{display:block;font-family:var(--mono);font-weight:500;font-size:.5rem;letter-spacing:.05em;color:var(--green);margin-top:2px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -199,14 +205,14 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 .lnk .cp{flex:none;font-family:var(--mono);font-size:.56rem;color:var(--green);border:1.5px solid rgba(13,122,94,.4);
   border-radius:999px;padding:8px 11px;background:none;cursor:pointer}
 .lnk .cp:active{transform:scale(.95)}
-.sh .none{margin:12px 0 0;font-size:.84rem;color:var(--dim)}
+.sh .none{margin:0;padding:12px 14px;font-size:.84rem;color:var(--dim)}
 
 /* ── the composer (Round 17.2): make the gift without leaving home ── */
 .chips{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .chip{flex:1;min-width:120px;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;
   padding:9px 11px;cursor:pointer;font-family:var(--body);text-align:left}
 .chip b{display:block;font-size:.8rem;font-weight:900;color:var(--ink)}
-.chip span{display:block;font-family:var(--mono);font-size:.48rem;letter-spacing:.05em;color:var(--soft);margin-top:2px}
+.chip span{display:block;font-size:.66rem;color:var(--dim);margin-top:2px;line-height:1.35}
 .chip.on{border-color:var(--green);background:#e9f6ee}
 .chip.on b{color:#19513f}
 .dchips{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
@@ -218,7 +224,7 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 .gnote:focus{outline:2px solid rgba(13,122,94,.4)}
 .gphoto{display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-size:.78rem;color:var(--dim);cursor:pointer}
 .gphoto input{width:18px;height:18px;accent-color:var(--green);margin-top:1px}
-.gmsg{margin-top:12px;background:var(--paper);border:1px dashed var(--line);border-radius:11px;
+.gmsg{margin-top:12px;background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--green);border-radius:11px;
   padding:10px 12px;font-size:.82rem;color:var(--dim);line-height:1.5;word-break:break-word}
 .gmsg i{font-style:normal;font-family:var(--mono);font-size:.68rem;color:var(--green)}
 .grevoke{display:block;margin:12px auto 0;background:none;border:0;cursor:pointer;
@@ -463,7 +469,7 @@ button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
   <div class="grab"></div>
   <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
   <h3>Your links</h3>
-  <p class="s">ONE LINK ANSWERS “WHERE SHOULD I GO?” — THE ECHO COMES BACK AS COUNTS, NEVER NAMES</p>
+  <p class="s">Each one’s echo comes back as counts — opens and keeps, never names.</p>
   <div id="linkRows"></div>
   <button type="button" class="mid" id="mkLink">⤴ Make a gift link</button>
 </div></div>
@@ -504,7 +510,6 @@ button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
   <div class="grab"></div>
   <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
   <h3 id="gcH">Gift your collection</h3>
-  <p class="s">ONE LINK, PERSON TO PERSON — THE PLACES ARE THE GIFT</p>
   <div class="dchips" id="gcDests" hidden></div>
   <div class="dchips" id="gcCats" hidden></div>
   <div class="chips" id="gcScope" hidden></div>
@@ -520,7 +525,7 @@ button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
   <div class="grab"></div>
   <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
   <h3>Keep your places forever</h3>
-  <p class="s">FREE · NO PASSWORD · EVERYTHING KEPT IN THIS BROWSER COMES WITH YOU</p>
+  <p class="s">Free, no password — everything kept in this browser comes with you.</p>
   <button type="button" class="mid" id="auGoogle">Continue with Google</button>
   <p class="audiv">— or by email —</p>
   <form class="svform" id="auForm">
@@ -538,7 +543,7 @@ button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
   <div class="grab"></div>
   <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
   <h3 id="stH">A story card</h3>
-  <p class="s">9:16 FOR YOUR STORY — “⚑ GET THE PLACE” SENDS THEM TO THE LINK IN YOUR BIO</p>
+  <p class="s">9:16 for your story — “⚑ Get the place” sends them to the link in your bio.</p>
   <div class="stpick" id="stPick"></div>
   <img class="stprev" id="stPrev" alt="Story card preview" hidden>
   <p class="stst" id="stSt"></p>

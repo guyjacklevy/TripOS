@@ -660,8 +660,8 @@ function openComposer(destSlug) {
     const shp = $('gcScope');
     if (keep.length && keep.length < all.length) {
       shp.innerHTML =
-        '<button type="button" class="chip' + (scope === 'keepers' ? ' on' : '') + '" data-s="keepers"><b>the keepers · ' + keep.length + '</b><span>PHOTOS · WORTH-ITS · SAVES</span></button>' +
-        '<button type="button" class="chip' + (scope === 'all' ? ' on' : '') + '" data-s="all"><b>everything · ' + all.length + '</b><span>EVERY PLACE BEEN OR KEPT</span></button>';
+        '<button type="button" class="chip' + (scope === 'keepers' ? ' on' : '') + '" data-s="keepers"><b>the keepers · ' + keep.length + '</b><span>Photos, worth-its and saves</span></button>' +
+        '<button type="button" class="chip' + (scope === 'all' ? ' on' : '') + '" data-s="all"><b>everything · ' + all.length + '</b><span>Every place been or kept</span></button>';
       shp.hidden = false;
       shp.onclick = (e) => {
         const c = e.target.closest('.chip');
