@@ -3,6 +3,21 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 6 Dec 2026 — Round 36: the profile is a shelf of city guides
+The second half of Guy's social-profile audit. The /g/ lobby never
+shows a "places" dump again: profile v9 splits a link that spans
+destinations into one card per CITY, deep-linked to that city's
+chapter (#ga-<city>), skips cities already covered by a dedicated
+link, dedupes duplicate city cards newest-first, and puts each
+card's top categories on the card (BALI — 50 places · ✓ been to 49
+· food · nightlife · cafe). Titles capitalize across hyphens now
+(Tel Aviv-Yafo, not Tel Aviv-yafo). On the gift page, a
+multi-destination contents is a clean city chooser — one name per
+row, never seven areas in one line — and a city chapter's header
+counts its areas instead of listing them (each row already names
+its own). Old "everything" links people hold keep working and get
+all of it. profile v8+v9 deployed verify_jwt FALSE, anon-probed.
+
 ## 6 Dec 2026 — Round 35: the gift becomes a guide (the category rail)
 Guy's social-profile audit: a visitor can't USE a collection — no way
 to ask "where do I eat tonight". Now every gift page with 2+ real

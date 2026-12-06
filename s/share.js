@@ -309,8 +309,10 @@ function renderGift(data, token) {
     });
   }
   if (chapters.length > 1) {
+    /* R36 (Guy's social audit): a multi-destination contents is a CITY
+       chooser \u2014 one clean name per row, never seven areas in one line */
     $('gTocRows').innerHTML = chapters.map((c) =>
-      '<a href="#' + c.id + '"><span>' + esc(c.areas.join(' \u00b7 ')) + '</span><span class="dots"></span>' +
+      '<a href="#' + c.id + '"><span>' + esc(multiDest ? c.title : c.areas.join(' \u00b7 ')) + '</span><span class="dots"></span>' +
       '<span class="n">' + c.ps.length + ' PLACE' + (c.ps.length === 1 ? '' : 'S') + '</span></a>').join('');
     $('gToc').hidden = false;
   }
@@ -321,7 +323,11 @@ function renderGift(data, token) {
       '<h2>' + esc(c.title) + '</h2>' +
       '<p class="cc">' + c.ps.length + ' PLACE' + (c.ps.length === 1 ? '' : 'S') +
         (cb ? ' \u00b7 ' + cb + ' VISITED' : '') +
-        (c.areas.length > 1 ? ' \u00b7 ' + esc(c.areas.join(' \u00b7 ').toUpperCase()) : '') + '</p>' +
+        /* R36: a city chapter counts its areas instead of listing them \u2014
+           each row already names its own area */
+        (c.areas.length > 1
+          ? ' \u00b7 ' + (multiDest ? c.areas.length + ' AREAS' : esc(c.areas.join(' \u00b7 ').toUpperCase()))
+          : '') + '</p>' +
       c.ps.map((p, i) => {
         const [mk, mc] = MARKC[p.mark] || MARKC.saved;
         const pn = (!p.photo && p.photo_name) ? ' data-pn="' + esc(p.photo_name) + '"' : '';
@@ -398,6 +404,14 @@ function renderGift(data, token) {
   $('gColo').textContent = been
     ? 'Made from ' + been + ' real visit' + (been === 1 ? '' : 's') + ', stamped as they happened.'
     : 'Saved one by one \u2014 a collection, not a listicle.';
+
+  /* R36: a profile's city card deep-links straight to its chapter \u2014
+     the content renders after the fetch, so the native anchor jump
+     needs this hand */
+  if (/^#ga-/.test(location.hash)) {
+    const dlEl = document.getElementById(location.hash.slice(1));
+    if (dlEl) setTimeout(() => { try { dlEl.scrollIntoView({ block: 'start' }); } catch (_) {} }, 80);
+  }
 
   /* ── ROUND 16.1: the place sheet — a tap means interest. Answer it
      (save this one, free), then open the two bigger doors (keep all /

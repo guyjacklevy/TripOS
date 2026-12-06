@@ -35,7 +35,7 @@ a{color:inherit}
 .cstrip img.on{opacity:1}
 .cbody{display:flex;align-items:center;gap:10px;padding:13px 15px}
 .cbody b{font-size:1.02rem;font-weight:900}
-.cbody .meta{display:block;font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;color:var(--green);margin-top:4px}
+.cbody .meta{display:block;font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;color:var(--green);margin-top:4px;line-height:1.8}
 .cbody .go{margin-left:auto;font-family:var(--mono);font-size:.62rem;color:var(--green);border:1.5px solid rgba(13,122,94,.4);
   border-radius:999px;padding:9px 13px;white-space:nowrap}
 .state{padding:44px 0;text-align:center;color:var(--soft);font-family:var(--mono);font-size:.68rem;letter-spacing:.08em}
@@ -93,10 +93,15 @@ footer a{color:var(--soft)}
           var covers = (c.covers||[]).slice(0,3).map(function(n){
             return '<img alt="" data-pn="' + esc(n) + '">';
           }).join('');
-          return '<a class="ccard" href="/s/?t=' + encodeURIComponent(c.token) + '">' +
+          /* Round 36: every card is a CITY guide — top categories on the
+             card, and a split card deep-links to its city's chapter */
+          return '<a class="ccard" href="/s/?t=' + encodeURIComponent(c.token) +
+            (c.anchor ? '#' + esc(c.anchor) : '') + '">' +
             '<span class="cstrip">' + covers + '</span>' +
             '<span class="cbody"><span><b>' + esc(c.title) + '</b>' +
-            '<span class="meta">' + c.count + ' PLACES' + (c.been ? ' · ✓ BEEN TO ' + c.been : '') + '</span></span>' +
+            '<span class="meta">' + c.count + ' PLACES' + (c.been ? ' · ✓ BEEN TO ' + c.been : '') +
+            ((c.cats && c.cats.length) ? '<br>' + esc(c.cats.join(' · ').toUpperCase()) : '') +
+            '</span></span>' +
             '<span class="go">OPEN ⌲</span></span></a>';
         }).join('');
         resolveCovers();
