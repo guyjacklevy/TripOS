@@ -3,7 +3,22 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
-## 6 Dec 2026 — Round 40: the echo at a glance
+## 6 Dec 2026 — Round 41: the place carries its knowledge — and the
+controls stand where you look
+Guy's phone test of R38-40: he couldn't find the Public lens (last
+chip of a sideways scroll) or Make-all-public (under 137 rows), and
+"I press Bambu Fitness — I have no information on the place." Two
+fixes, one layer. Findability: the ⤴ Public chip stands right
+after All, and Make all public stands at the TOP of the list,
+under the rail. The knowledge: the curated layer (why · price
+level · best time · book ahead · tip · timing note — the data the
+concierge runs on) now shows in BOTH rooms: the owner's place
+sheet in the app (plus price note), and the gift page's place
+sheet for visitors — shared-trip v23 sends why/tip/timing/price/
+best/book per place (verify_jwt false, anon-probed; Bali link now
+51 after Guy's own Dreamland toggle — R39 proven live end-to-end).
+Known data debt: some curated texts are clipped mid-sentence from
+the import; a repair pass is queued for Guy's call.
 Move 3 of the owner-control arc. The per-link opens/keeps counts
 (the same real numbers the links sheet always fetched) now
 aggregate per collection and surface where the owner already

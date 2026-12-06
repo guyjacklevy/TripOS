@@ -187,6 +187,11 @@ a.gal .chev{flex:none;margin-left:auto;color:var(--gsoft);font-weight:800;font-s
 .g-sheet .sub{margin:3px 0 0;font-family:var(--gmono);font-size:.54rem;letter-spacing:.08em;color:var(--gsoft)}
 .g-sheet .mkl{margin:12px 0 0;font-family:var(--gmono);font-size:.6rem;letter-spacing:.06em;color:var(--ggreen)}
 .g-sheet .mkl.w{color:var(--gamber)}
+/* R41: the curated info block — the layer the concierge runs on */
+.gsinfo{margin-top:12px;border:1px solid var(--gline);border-radius:12px;padding:12px 14px;background:var(--gp)}
+.gsinfo .w{margin:0;font-size:.84rem;line-height:1.5;color:var(--gi);font-weight:600}
+.gsinfo .f{margin:9px 0 0;font-family:var(--gmono);font-size:.56rem;letter-spacing:.08em;color:var(--ggreen)}
+.gsinfo .k{margin:9px 0 0;font-size:.78rem;line-height:1.5;color:var(--gdim)}
 .g-save1{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:16px;
   border-radius:999px;background:#1c1c18;color:var(--gp);font-weight:800;font-size:.98rem;border:0;cursor:pointer;
   font-family:'Nunito',system-ui,sans-serif;box-shadow:0 8px 22px rgba(40,30,10,.22);transition:transform .15s ease-out}
@@ -395,6 +400,8 @@ a.gal .chev{flex:none;margin-left:auto;color:var(--gsoft);font-weight:800;font-s
       </div>
       <p class="mkl" id="gShMk"></p>
       <p class="gshq" id="gShNote" hidden></p>
+      <!-- R41: the curated info — what Prevoya knows about this place -->
+      <div class="gsinfo" id="gShInfo" hidden></div>
       <button type="button" class="g-save1" id="gShSave"></button>
       <a class="g-maps" id="gShMaps" target="_blank" rel="noopener">⌖ Open in Maps</a>
       <p class="fr1">FREE · NO LOGIN — IT’LL BE WAITING WHEN YOU OPEN PREVOYA</p>

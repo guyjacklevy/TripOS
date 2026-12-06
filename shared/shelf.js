@@ -212,8 +212,11 @@ async function bootSigned(user) {
   )];
   const cmap = new Map();
   for (let i = 0; i < ids.length; i += 100) {
+    /* R41: the curated layer rides along — the place sheet shows what
+       we actually know about a place, not just its name */
     const { data } = await sb.from('curated_places')
-      .select('id, name, destination, area, photo_name, category, categories').in('id', ids.slice(i, i + 100));
+      .select('id, name, destination, area, photo_name, category, categories, verified, why, tip, timing_note, price_level, price_note, best_time, book_ahead')
+      .in('id', ids.slice(i, i + 100));
     (data || []).forEach((c) => cmap.set(String(c.id), c));
   }
 
@@ -1814,7 +1817,23 @@ function openPlaceSheet(cpid, rid) {
     : (CTX.worthSet.has(id) ? '♥ WORTH IT'
       : '⚑ SAVED' + (rec.created_at ? ' · ' + plDate(rec.created_at) : ''));
   $('plSub').textContent = [String(rec.category || '').toUpperCase(),
-    String(rec.area || '').toUpperCase(), mark].filter(Boolean).join(' · ');
+    String(rec.area || '').toUpperCase(), mark, c.verified ? '✓ VERIFIED' : null]
+    .filter(Boolean).join(' · ');
+  /* ── R41 (Guy: "I have no information on the place"): the curated
+     layer, in the owner's room — why it's worth it, the facts, the
+     good-to-knows. Same data the concierge runs on. ── */
+  const facts = [];
+  if (c.price_level) facts.push('$'.repeat(Math.max(1, Math.min(4, c.price_level))));
+  if (Array.isArray(c.best_time) && c.best_time.length) facts.push(c.best_time.map((t) => String(t).toUpperCase()).join(' · '));
+  if (c.book_ahead) facts.push('BOOK AHEAD');
+  let ih = '';
+  if (c.why) ih += '<p class="plwhy">' + esc(c.why) + '</p>';
+  if (facts.length) ih += '<p class="plfacts">' + esc(facts.join('   ·   ')) + '</p>';
+  [c.tip, c.timing_note, c.price_note].filter(Boolean).forEach((k) => {
+    ih += '<p class="plknow">' + esc(k) + '</p>';
+  });
+  $('plInfo').innerHTML = ih;
+  $('plInfo').hidden = !ih;
   $('plMaps').href = 'https://www.google.com/maps/search/?api=1&query=' +
     encodeURIComponent([rec.name, rec.area, c.destination].filter(Boolean).join(' '));
   $('plMaps').onclick = () => { try { track('place_maps', { dest: c.destination || null }); } catch (_) {} };
@@ -1929,10 +1948,13 @@ function renderCollection(slug, keepScroll) {
   const rCats = [...rTally.entries()].filter(([, cn]) => cn >= 2)
     .sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (rCats.length >= 2 || g.items.length > 3) {
+    /* R41 (Guy couldn't find it): the Public lens is a CONTROL, not a
+       category — it stands right after All, never off-screen at the end
+       of the scroll */
     rail.innerHTML = '<button type="button" class="gcat on" data-f="">All<i>' + g.items.length + '</i></button>' +
+      '<button type="button" class="gcat" data-f="pub">⤴ Public<i>' + pubN + '</i></button>' +
       rCats.map(([c, cn]) => '<button type="button" class="gcat" data-f="c:' + esc(c) + '">' +
-        esc(c[0].toUpperCase() + c.slice(1)) + '<i>' + cn + '</i></button>').join('') +
-      '<button type="button" class="gcat" data-f="pub">⤴ Public<i>' + pubN + '</i></button>';
+        esc(c[0].toUpperCase() + c.slice(1)) + '<i>' + cn + '</i></button>').join('');
     rail.hidden = false;
     rail.onclick = (e) => {
       const b = e.target.closest('.gcat');
@@ -2010,10 +2032,12 @@ function renderCollection(slug, keepScroll) {
           : '') +
       '</section>';
     }).join('');
-  /* R39: the one honest bulk move — Guy's "check everything for public" */
+  /* R39: the one honest bulk move — Guy's "check everything for public".
+     R41: it stands at the TOP, under the rail — at the bottom of 137
+     rows nobody ever met it. */
   if (g.items.length - pubN > 0) {
-    $('cvAreas').insertAdjacentHTML('beforeend',
-      '<button type="button" class="cvmore" id="cvAllPub">⤴ Make all ' + g.items.length + ' public</button>');
+    $('cvAreas').insertAdjacentHTML('afterbegin',
+      '<button type="button" class="cvmore cvtop" id="cvAllPub">⤴ Make all ' + g.items.length + ' public</button>');
   }
   $('collView').hidden = false;
   if (!keepScroll) window.scrollTo(0, 0); /* R39: a toggle repaint stays put */

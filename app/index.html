@@ -334,6 +334,12 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 .plsub{font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;color:var(--soft);margin:6px 0 0;line-height:1.8}
 #plMenu{margin-top:14px}
 #plNoteW .svform{margin-top:14px}
+/* R41: the curated info block — what we know about the place */
+.plinfo{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper)}
+.plwhy{margin:0;font-size:.84rem;line-height:1.5;color:var(--ink);font-weight:600}
+.plfacts{margin:9px 0 0;font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;color:var(--green)}
+.plknow{margin:9px 0 0;font-size:.78rem;line-height:1.5;color:var(--dim)}
+.cvtop{margin-bottom:14px}
 
 /* ── Round 39: public is per place — the owner's toggle, badges, rail ── */
 .tgl{flex:none;margin-left:auto;width:42px;height:25px;border-radius:999px;background:var(--line);
@@ -518,6 +524,7 @@ a.svitem{text-decoration:none;color:var(--ink)}
   <img class="plimg" id="plImg" alt="" src="">
   <h3 id="plName"></h3>
   <p class="plsub" id="plSub"></p>
+  <div class="plinfo" id="plInfo" hidden></div>
   <div class="svmenu" id="plMenu">
     <a class="svitem" id="plMaps" target="_blank" rel="noopener">
       <i class="svic ic-gm">⌖</i>

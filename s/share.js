@@ -495,6 +495,21 @@ function renderGift(data, token) {
       nq.hidden = !p.note;
       nq.textContent = p.note ? '“' + p.note + '” — ' + (NAME_U.charAt(0) + NAME_U.slice(1).toLowerCase()) : '';
     }
+    /* R41 (Guy): the gift shows what Prevoya KNOWS about the place —
+       why it's worth it, the facts, the good-to-knows (shared-trip v23) */
+    const gi = $('gShInfo');
+    if (gi) {
+      const facts = [];
+      if (p.price) facts.push('$'.repeat(Math.max(1, Math.min(4, p.price))));
+      if (Array.isArray(p.best) && p.best.length) facts.push(p.best.map((t) => String(t).toUpperCase()).join(' · '));
+      if (p.book) facts.push('BOOK AHEAD');
+      let ih = '';
+      if (p.why) ih += '<p class="w">' + esc(p.why) + '</p>';
+      if (facts.length) ih += '<p class="f">' + esc(facts.join('   ·   ')) + '</p>';
+      [p.tip, p.timing].filter(Boolean).forEach((k) => { ih += '<p class="k">' + esc(k) + '</p>'; });
+      gi.innerHTML = ih;
+      gi.hidden = !ih;
+    }
     $('gShMaps').href = 'https://www.google.com/maps/search/?api=1&query=' +
       encodeURIComponent([p.name, p.area, DEST].filter(Boolean).join(' '));
     const sv = $('gShSave');
