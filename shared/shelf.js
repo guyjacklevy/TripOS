@@ -147,7 +147,8 @@ async function bootSigned(user) {
   SAVE_USER = user;
   await claimAnon(user);
   const [plR, ckR, shR, ppR, rcR, pfR, trR] = await Promise.all([
-    sb.from('places').select('id, curated_place_id, name, area, category, created_at, via_token, via_name')
+    /* R38: notes ride along — they were written but never read back */
+    sb.from('places').select('id, curated_place_id, name, area, category, notes, created_at, via_token, via_name')
       .eq('user_id', user.id).order('created_at', { ascending: false }).limit(1000),
     sb.from('checkins').select('place_id, photo_path, created_at').eq('user_id', user.id)
       .order('created_at', { ascending: true }).limit(2000),
@@ -219,7 +220,8 @@ async function bootSigned(user) {
   /* ── Round 28 (Guy's ruling): a collection IS everywhere you've
      saved OR been — the save/check-in split is plumbing, not product.
      Been-to places join their destination's collection as full rows
-     (dated by the visit); they just can't carry a ✎ note until saved. ── */
+     (dated by the visit). R38: the place sheet gives every row a ✎ —
+     a been-only place quietly gets its row on the first note. ── */
   const ckLatest = new Map();
   cks.forEach((r) => { if (r.place_id) ckLatest.set(String(r.place_id), r.created_at); });
   const beenOnly = [];
@@ -236,7 +238,7 @@ async function bootSigned(user) {
 
   /* composer context — one standing link per collection ('' = legacy) */
   CTX = {
-    user, cmap, savedSet, stampSet: beenSet, worthSet, photoSet,
+    user, cmap, savedSet, stampSet: beenSet, worthSet, photoSet, ckLatest,
     shares: new Map(shares.map((s) => [shareKey(s.destination, s.category), s])),
     dominant: null, destList: []
   };
@@ -1743,39 +1745,98 @@ function showShelf() {
   });
 }
 let CV_SLUG = null;
-/* ── Round 26: the sender's one-liner. ✎ opens an inline line under the
-   place ("why you'd send someone here"), saved to the row — it rides
-   with every gift of this collection (shared-trip v19). ── */
-$('cvAreas').addEventListener('click', async (e) => {
-  const nb = e.target.closest('.cvnote');
-  if (!nb) return;
-  const rowEl = nb.closest('.cvpl');
-  const open = rowEl.nextElementSibling;
-  if (open && open.classList.contains('cvnw')) { open.remove(); return; }
-  const rid = rowEl.getAttribute('data-rid');
+/* ── Round 38 (Guy's audit): THE PLACE SHEET — the owner's room for one
+   place. Every collection row opens it: photo, category · area · your
+   mark, ⌖ Open in Maps, and ✎ your line — on EVERY place. The old row
+   pen (R26) retired into it; a been-only place quietly gets its places
+   row on the first note (that's also what lets its note ride with the
+   gifts, shared-trip v19 semantics unchanged). ── */
+const plDate = (iso) => {
+  try {
+    const d = new Date(iso);
+    return (PH_MONTHS[d.getMonth()] || '') + ' ' + d.getDate();
+  } catch (_) { return ''; }
+};
+function plNoteSubTx(rec) {
+  return rec.notes
+    ? '“' + rec.notes + '” — tap to change it'
+    : 'Why you’d send someone here — it rides with every gift';
+}
+function openPlaceSheet(cpid, rid) {
+  if (!CTX || !CTX.groups) return;
   let rec = null;
-  if (CTX && CTX.groups) CTX.groups.forEach((g) => g.items.forEach((r) => { if (String(r.id) === rid) rec = r; }));
+  CTX.groups.forEach((g) => g.items.forEach((r) => {
+    if (rec) return;
+    if (rid ? String(r.id) === String(rid)
+            : (!r.id && String(r.curated_place_id) === String(cpid))) rec = r;
+  }));
   if (!rec) return;
-  rowEl.insertAdjacentHTML('afterend',
-    '<div class="cvnw"><form class="svform cvnform">' +
-    '<input class="svin" type="text" maxlength="140" placeholder="why you’d send someone here…"' +
-    ' value="' + esc(rec.notes || '') + '">' +
-    '<button type="submit" class="svgo">Keep</button></form>' +
-    '<p class="svnote">YOUR VOICE, ONE LINE — IT RIDES WITH EVERY GIFT OF THIS COLLECTION.</p></div>');
-  const f = rowEl.nextElementSibling.querySelector('form');
-  const inp = f.querySelector('input');
-  try { inp.focus(); } catch (_) {}
-  f.addEventListener('submit', async (ev) => {
+  const id = String(rec.curated_place_id);
+  const c = CTX.cmap.get(id) || {};
+  /* hero: your own photo leads, else the place's Google photo
+     (display-time, same resolver as the rows), else category art */
+  const img = $('plImg');
+  img.removeAttribute('data-pn');
+  const mu = MEM.get(id);
+  if (mu) img.src = mu;
+  else if (c.photo_name && GUR.has(c.photo_name)) img.src = GUR.get(c.photo_name);
+  else {
+    img.src = catSrc(rec.category);
+    if (c.photo_name) { img.setAttribute('data-pn', c.photo_name); resolvePhotos([c.photo_name]).then(applyPhotos); }
+  }
+  $('plName').textContent = rec.name;
+  const mark = CTX.stampSet.has(id)
+    ? '✓ YOU’VE BEEN' + (CTX.ckLatest && CTX.ckLatest.get(id) ? ' · ' + plDate(CTX.ckLatest.get(id)) : '')
+    : (CTX.worthSet.has(id) ? '♥ WORTH IT'
+      : '⚑ SAVED' + (rec.created_at ? ' · ' + plDate(rec.created_at) : ''));
+  $('plSub').textContent = [String(rec.category || '').toUpperCase(),
+    String(rec.area || '').toUpperCase(), mark].filter(Boolean).join(' · ');
+  $('plMaps').href = 'https://www.google.com/maps/search/?api=1&query=' +
+    encodeURIComponent([rec.name, rec.area, c.destination].filter(Boolean).join(' '));
+  $('plMaps').onclick = () => { try { track('place_maps', { dest: c.destination || null }); } catch (_) {} };
+  const nw = $('plNoteW');
+  nw.hidden = true;
+  $('plNoteSub').textContent = plNoteSubTx(rec);
+  $('plNoteBtn').onclick = () => {
+    nw.hidden = !nw.hidden;
+    if (!nw.hidden) { $('plNoteIn').value = rec.notes || ''; try { $('plNoteIn').focus(); } catch (_) {} }
+  };
+  $('plNoteForm').onsubmit = async (ev) => {
     ev.preventDefault();
-    const val = inp.value.trim().slice(0, 140);
-    const kb = f.querySelector('.svgo');
+    const val = $('plNoteIn').value.trim().slice(0, 140);
+    const kb = $('plNoteForm').querySelector('.svgo');
     kb.disabled = true; kb.textContent = '…';
-    const { error } = await sb.from('places').update({ notes: val || null }).eq('id', rid);
-    if (error) { kb.disabled = false; kb.textContent = '⚠ retry'; return; }
+    let err = null;
+    if (rec.id) {
+      const { error } = await sb.from('places').update({ notes: val || null }).eq('id', rec.id);
+      err = error;
+    } else {
+      /* the first touch of a been-only place makes its row — the note
+         needs somewhere to live, and from here it counts as a keep */
+      const ins = await sb.from('places').insert({
+        user_id: CTX.user.id, curated_place_id: rec.curated_place_id,
+        name: rec.name, area: rec.area || null, category: rec.category || null,
+        notes: val || null
+      }).select('id').single();
+      err = ins.error;
+      if (!err) { rec.id = ins.data.id; rec.been_only = false; CTX.savedSet.add(id); }
+    }
+    kb.disabled = false; kb.textContent = 'Keep';
+    if (err) { kb.textContent = '⚠ retry'; return; }
     rec.notes = val || null;
     track('place_note', { len: val.length });
+    $('plNoteSub').textContent = plNoteSubTx(rec);
+    nw.hidden = true;
     if (CV_SLUG != null) renderCollection(CV_SLUG);
-  });
+  };
+  try { track('place_sheet', { dest: c.destination ? String(c.destination).toLowerCase() : null, been: CTX.stampSet.has(id) }); } catch (_) {}
+  $('plSh').classList.add('on');
+}
+$('plSh').addEventListener('click', (e) => { if (e.target === $('plSh')) $('plSh').classList.remove('on'); });
+$('cvAreas').addEventListener('click', (e) => {
+  const rowEl = e.target.closest('.cvpl[data-cpid]');
+  if (!rowEl) return;
+  openPlaceSheet(rowEl.getAttribute('data-cpid'), rowEl.getAttribute('data-rid'));
 });
 function renderCollection(slug) {
   if (!CTX || !CTX.groups || !CTX.groups.has(slug)) { location.hash = ''; return; }
@@ -1828,13 +1889,14 @@ function renderCollection(slug) {
           /* Round 26: the sender's one-liner lives on the row — and the
              ✎ door writes it (it rides with every gift) */
           /* R28: a been-only row has no places row yet — no ✎ until saved */
-          return '<div class="cvpl"' + fold + (r.id ? ' data-rid="' + esc(String(r.id)) + '"' : '') + '><img alt="" loading="lazy"' + pn +
+          /* R38: every row is a DOOR to the place sheet */
+          return '<div class="cvpl"' + fold + ' data-cpid="' + esc(id) + '"' +
+            (r.id ? ' data-rid="' + esc(String(r.id)) + '"' : '') + '><img alt="" loading="lazy"' + pn +
             ' src="' + esc(mu || catSrc(r.category)) + '">' +
             '<span class="n">' + esc(r.name) +
               '<span>' + esc(String(r.category || '').toUpperCase()) + '</span>' +
               (r.notes ? '<span class="cvq">“' + esc(r.notes) + '”</span>' : '') + '</span>' +
-            '<span class="mk' + mk[1] + '">' + mk[0] + '</span>' +
-            (r.id ? '<button type="button" class="cvnote" aria-label="note">✎</button>' : '') + '</div>';
+            '<span class="mk' + mk[1] + '">' + mk[0] + '</span><span class="chev">›</span></div>';
         }).join('') +
         (items.length > 6
           ? '<button type="button" class="cvmore">Show ' + (items.length - 5) + ' more in ' + esc(area) + ' ↓</button>'

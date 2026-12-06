@@ -3,7 +3,20 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
-## 6 Dec 2026 — Round 37: a city door opens the city's own guide
+## 6 Dec 2026 — Round 38: the place sheet — every saved place opens
+Move 1 of Guy's owner-control arc ("I can't utilize any place I
+saved"). Every row in a collection is a door now: tap → the place
+sheet — photo (your own leads, else the place's Google photo),
+category · area · your mark with its date, ⌖ Open in Maps, and ✎
+your line. The pen works on EVERY place at last: a been-only place
+(the Dreamland Beach case — no saved row underneath) quietly gets
+its row on the first note, which also makes the note ride with the
+gifts, same as any keep. The old row-pen retired into the sheet.
+Also fixed on the way: notes were written but never read back on
+boot (the places select lacked the column), so saved one-liners
+vanished after a reload — they load now. Events: place_sheet,
+place_maps, place_note. Moves 2 (per-place public) and 3 (echo at
+a glance) follow in R39/R40.
 Guy's phone test of R36: the Tel Aviv card opened the old 65-place
 mixed page — honest card, confusing room. Now a city hash on a
 multi-destination gift link (#ga-<city>) scopes the WHOLE page to
