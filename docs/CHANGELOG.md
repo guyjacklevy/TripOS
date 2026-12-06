@@ -3,7 +3,26 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
-## 6 Dec 2026 — Round 38: the place sheet — every saved place opens
+## 6 Dec 2026 — Round 39: public is per place — the owner's word
+Move 2 of the owner-control arc. The keepers rule stops being a
+gate and becomes the starting position: places.pub (null = default
+by provenance — an own save public, a kept-from-a-friend place
+private; explicit = the owner's word). The r39 migration seeded
+every place the old rule published (worth-it or photo check-ins)
+as a public row dated by the visit, so no live link changed
+meaning — shared-trip v22 reads pub and the old keepers/all scopes
+retired (verify_jwt false, anon-probed: Bali 50, everything 65,
+unchanged; the two old scope=all category links now serve public
+places — food 25, gym 1 — the owner widens them by flipping places
+public). In the app: the collection header counts public/private,
+a sticky guide rail (categories + a ⤴ Public lens, the gift page's
+chip language), every row wears ⤴ PUBLIC / PRIVATE, "Make all N
+public" at the end of the list, and the place sheet carries the
+toggle — a rowless been-to gets its row the moment it goes public.
+The composer's keepers/everything chips dissolved into one card:
+"Your public Bali · N — tap to change who's in" (a door to the
+collection). One mental model: a gift = your public places.
+Events: place_pub, pub_all, collection_filter.
 Move 1 of Guy's owner-control arc ("I can't utilize any place I
 saved"). Every row in a collection is a door now: tap → the place
 sheet — photo (your own leads, else the place's Google photo),

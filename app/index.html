@@ -335,6 +335,27 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 #plMenu{margin-top:14px}
 #plNoteW .svform{margin-top:14px}
 
+/* ── Round 39: public is per place — the owner's toggle, badges, rail ── */
+.tgl{flex:none;margin-left:auto;width:42px;height:25px;border-radius:999px;background:var(--line);
+  position:relative;transition:background .15s ease-out}
+.tgl::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:left .15s ease-out}
+.tgl.on{background:var(--green)}
+.tgl.on::after{left:20px}
+.cvpl .pub{flex:none;margin-left:auto;font-family:var(--mono);font-size:.48rem;letter-spacing:.08em;
+  border-radius:999px;padding:3px 7px;white-space:nowrap}
+.cvpl .pub.on{color:var(--green);background:#e9f6ee;border:1px solid rgba(13,122,94,.35)}
+.cvpl .pub.off{color:var(--soft);background:#f3efe4;border:1px solid var(--line)}
+.cvrail{position:sticky;top:0;z-index:20;display:flex;gap:7px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  padding:10px 0;margin-top:4px;background:linear-gradient(var(--paper) 82%,transparent);scrollbar-width:none}
+.cvrail::-webkit-scrollbar{display:none}
+.gcat{flex:none;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;
+  background:var(--card);padding:8px 13px;font-weight:800;font-size:.78rem;color:var(--dim);cursor:pointer;
+  font-family:var(--body);-webkit-tap-highlight-color:transparent}
+.gcat i{font-style:normal;font-family:var(--mono);font-size:.6rem;color:var(--soft)}
+.gcat.on{border-color:var(--green);color:#19513f;background:#e9f6ee}
+.gcat.on i{color:var(--green)}
+
 /* ── the passport (Round 17.5): YOU, without a scoreboard ── */
 .yprof{text-align:center;margin-top:8px}
 .yring{width:86px;height:86px;border-radius:50%;padding:3px;margin:0 auto;background:linear-gradient(45deg,#f0c06a,#e2766a)}
@@ -431,6 +452,7 @@ a.svitem{text-decoration:none;color:var(--ink)}
       <div class="cvhero"><div class="strip" id="cvStrip"></div></div>
       <div class="cvhd"><h2 id="cvName"></h2><button type="button" class="gift" id="cvGift">⤴ Gift it</button></div>
       <p class="cvct" id="cvCt"></p>
+      <div class="cvrail" id="cvRail" hidden></div>
       <div id="cvAreas"></div>
     </div>
 
@@ -500,6 +522,11 @@ a.svitem{text-decoration:none;color:var(--ink)}
       <span class="svtl"><b>Open in Maps</b><span>Navigate there now</span></span>
       <span class="svchev">›</span>
     </a>
+    <button type="button" class="svitem" id="plPubBtn">
+      <i class="svic ic-ck">⤴</i>
+      <span class="svtl"><b>On your public guide</b><span id="plPubSub"></span></span>
+      <span class="tgl" id="plPubTg"></span>
+    </button>
     <button type="button" class="svitem" id="plNoteBtn">
       <i class="svic ic-tp">✎</i>
       <span class="svtl"><b>Your line</b><span id="plNoteSub"></span></span>

@@ -147,8 +147,9 @@ async function bootSigned(user) {
   SAVE_USER = user;
   await claimAnon(user);
   const [plR, ckR, shR, ppR, rcR, pfR, trR] = await Promise.all([
-    /* R38: notes ride along — they were written but never read back */
-    sb.from('places').select('id, curated_place_id, name, area, category, notes, created_at, via_token, via_name')
+    /* R38: notes ride along — they were written but never read back.
+       R39: pub rides too — the owner's public/private word per place */
+    sb.from('places').select('id, curated_place_id, name, area, category, notes, pub, created_at, via_token, via_name')
       .eq('user_id', user.id).order('created_at', { ascending: false }).limit(1000),
     sb.from('checkins').select('place_id, photo_path, created_at').eq('user_id', user.id)
       .order('created_at', { ascending: true }).limit(2000),
@@ -217,6 +218,11 @@ async function bootSigned(user) {
   const own = rows.filter((r) => !r.via_token);
   const received = rows.filter((r) => r.via_token);
   const savedSet = new Set(own.filter((r) => r.curated_place_id).map((r) => String(r.curated_place_id)));
+  /* ── R39 (Guy's ruling): PUBLIC IS PER PLACE. pub null = default by
+     provenance (own save public, via-keep private); explicit pub = the
+     owner's word. A been-only place (no row) is private by absence. ── */
+  const pubEff = (r) => (r.pub === null || r.pub === undefined) ? !r.via_token : !!r.pub;
+  const pubSet = new Set(rows.filter((r) => r.curated_place_id && pubEff(r)).map((r) => String(r.curated_place_id)));
   /* ── Round 28 (Guy's ruling): a collection IS everywhere you've
      saved OR been — the save/check-in split is plumbing, not product.
      Been-to places join their destination's collection as full rows
@@ -238,7 +244,7 @@ async function bootSigned(user) {
 
   /* composer context — one standing link per collection ('' = legacy) */
   CTX = {
-    user, cmap, savedSet, stampSet: beenSet, worthSet, photoSet, ckLatest,
+    user, cmap, savedSet, stampSet: beenSet, worthSet, photoSet, ckLatest, pubSet,
     shares: new Map(shares.map((s) => [shareKey(s.destination, s.category), s])),
     dominant: null, destList: []
   };
@@ -442,8 +448,10 @@ function render(m) {
   /* the links sheet + echo */
   if (m.signed && m.shares.length) {
     $('linkRows').innerHTML = m.shares.map((s) => {
+      /* R39: every list link serves your public places now — the old
+         scope words would lie */
       const nm = 'Your ' + (s.destination ? cap(s.destination) : 'places') +
-        (s.category ? ' — ' + s.category + ' only' : (s.scope === 'keepers' ? ' — keepers' : ''));
+        (s.category ? ' — ' + s.category + ' only' : '');
       return '<div class="lnk"><span class="n">' + esc(nm) +
         '<span>prevoya.app/s/?t=' + esc(s.token.slice(0, 6)) + '…</span></span>' +
         '<span class="e" data-tok="' + esc(s.token) + '">…</span>' +
@@ -546,25 +554,25 @@ const shareSlug = () => {
   const a = new Uint8Array(16); crypto.getRandomValues(a);
   return Array.from(a, (b) => (b % 36).toString(36)).join('');
 };
-function giftable(scope, destSlug, catSlug) {
+/* R39: what a gift holds = the owner's PUBLIC places (quiet categories
+   never leave, as ever). The old keepers/all scopes retired — shared-trip
+   v22 reads the same pub flags, so these numbers ARE the link's numbers. */
+function giftable(_scope, destSlug, catSlug) {
   const out = [];
-  const pool = new Set([...CTX.savedSet, ...CTX.stampSet]);
-  pool.forEach((id) => {
+  CTX.pubSet.forEach((id) => {
     const c = CTX.cmap.get(id);
     if (!c) return;
     if (destSlug && String(c.destination || '').toLowerCase() !== destSlug) return;
     const cats = (Array.isArray(c.categories) && c.categories.length) ? c.categories : [c.category];
     if (cats.every((x) => QUIET.has(String(x)))) return;
     if (catSlug && !cats.map((x) => String(x).toLowerCase()).includes(catSlug)) return;
-    if (scope === 'keepers' &&
-        !CTX.savedSet.has(id) && !CTX.worthSet.has(id) && !CTX.photoSet.has(id)) return;
     out.push(id);
   });
   return out;
 }
 function catTally(destSlug) {
   const tally = new Map();
-  giftable('all', destSlug, null).forEach((id) => {
+  giftable(null, destSlug, null).forEach((id) => {
     const c = CTX.cmap.get(id);
     const cats = (Array.isArray(c.categories) && c.categories.length) ? c.categories : [c.category];
     cats.forEach((x) => {
@@ -591,35 +599,25 @@ function openComposer(destSlug) {
   let dest = destSlug === false ? null
     : (destSlug || (CTX.destList[0] && CTX.destList[0].slug) || null);
   const sheet = $('giftSh');
-  let scope = null;      /* decided once per link, then the chips own it */
   let gcat = null;       /* 17.8: null = the whole collection; 'food' = that link */
   let fieldsFor;         /* which link the note/photos fields were loaded for */
   let live = null;
 
   const destName = () => dest ? cap(dest) : 'collection';
   const subjName = () => destName() + (gcat ? ' ' + gcat : '');
+  /* R39: one wording — a gift is the places you stand behind */
   const giftMessage = (n, link) =>
-    (scope === 'all'
-      ? 'My whole ' + subjName() + ' — ' + n + ' place' + (n === 1 ? '' : 's') + ' I’ve been to or kept. '
-      : 'I made you a list of my ' + subjName() + ' places — ' + n + ' spot' + (n === 1 ? '' : 's') + ' I vouch for. ') + link;
+    'I made you a list of my ' + subjName() + ' places — ' +
+    n + ' spot' + (n === 1 ? '' : 's') + ' I vouch for. ' + link;
 
   const paint = () => {
     GC_DEST = dest;
     live = liveRowFor(dest, gcat);
     /* Round 27 (Guy's audit): the composer's numbers are ALWAYS the
-       chosen collection's — the legacy-unscoped special case made the
-       dominant collection count the whole world (Tel Aviv — 146?!) */
-    const scopeD = dest;
-    const all = giftable('all', scopeD, gcat);
-    const keep = giftable('keepers', scopeD, gcat);
-    /* the live row seeds the pick ONCE; after that the chips own it
-       (17.2 fix: re-seeding on every repaint ate the user's tap) */
-    if (scope === null) {
-      scope = (live && (live.scope === 'all' || live.scope === 'keepers'))
-        ? live.scope : (keep.length ? 'keepers' : 'all');
-    }
-    if (!keep.length) scope = 'all';
-    const cur = () => (scope === 'all' ? all : keep);
+       chosen collection's. R39: and they are the PUBLIC count — the
+       keepers/everything chips retired; control moved onto the places. */
+    const pub = giftable(null, dest, gcat);
+    const cur = () => pub;
     if (fieldsFor !== dest + '|' + gcat) {
       fieldsFor = dest + '|' + gcat;
       $('gcNote').value = live ? (live.note || '') : '';
@@ -636,7 +634,6 @@ function openComposer(destSlug) {
         if (!c) return;
         dest = c.getAttribute('data-d');
         gcat = null;
-        scope = null; /* the new collection's live row re-seeds the pick */
         paint();
       };
     } else dh.hidden = true;
@@ -654,24 +651,21 @@ function openComposer(destSlug) {
         const c = e.target.closest('.dchip');
         if (!c) return;
         gcat = c.getAttribute('data-c') || null;
-        scope = null; /* that link's own row re-seeds the pick */
         paint();
       };
     } else { gcat = null; ch.hidden = true; ch.innerHTML = ''; }
 
+    /* R39: the one card that says what the link holds — and the door to
+       change it, place by place, in the collection view */
     const shp = $('gcScope');
-    if (keep.length && keep.length < all.length) {
-      shp.innerHTML =
-        '<button type="button" class="chip' + (scope === 'keepers' ? ' on' : '') + '" data-s="keepers"><b>the keepers · ' + keep.length + '</b><span>Photos, worth-its and saves</span></button>' +
-        '<button type="button" class="chip' + (scope === 'all' ? ' on' : '') + '" data-s="all"><b>everything · ' + all.length + '</b><span>Every place been or kept</span></button>';
-      shp.hidden = false;
-      shp.onclick = (e) => {
-        const c = e.target.closest('.chip');
-        if (!c) return;
-        scope = c.getAttribute('data-s');
-        paint();
-      };
-    } else { scope = 'all'; shp.hidden = true; shp.innerHTML = ''; }
+    shp.innerHTML =
+      '<button type="button" class="chip on"><b>⤴ Your public ' + esc(subjName()) + ' · ' + pub.length + '</b>' +
+      '<span>Exactly what you’ve made public — tap to change who’s in</span></button>';
+    shp.hidden = false;
+    shp.onclick = dest ? () => {
+      sheet.classList.remove('on');
+      location.hash = '#c/' + dest;
+    } : null;
 
     const phN = cur().filter((id) => CTX.photoSet.has(id)).length;
     const phBox = $('gcPhotos');
@@ -695,12 +689,12 @@ function openComposer(destSlug) {
       const note = $('gcNote').value.trim().slice(0, 280) || null;
       const photos = !!$('gcPhotos').checked;
       if (live) {
-        const { error } = await sb.from('trip_shares').update({ note, photos, scope }).eq('id', live.id);
+        const { error } = await sb.from('trip_shares').update({ note, photos, scope: 'pub' }).eq('id', live.id);
         if (error) { btn.disabled = false; btn.textContent = '⚠ didn’t save — retry'; return; }
-        live.note = note; live.photos = photos; live.scope = scope;
+        live.note = note; live.photos = photos; live.scope = 'pub';
       } else {
         const ins = await sb.from('trip_shares')
-          .insert({ user_id: CTX.user.id, token: shareSlug(), kind: 'list', note, photos, scope, destination: dest || null, category: gcat })
+          .insert({ user_id: CTX.user.id, token: shareSlug(), kind: 'list', note, photos, scope: 'pub', destination: dest || null, category: gcat })
           .select().single();
         if (ins.error) { btn.disabled = false; btn.textContent = '⚠ didn’t save — retry'; return; }
         live = ins.data;
@@ -1794,6 +1788,43 @@ function openPlaceSheet(cpid, rid) {
   $('plMaps').href = 'https://www.google.com/maps/search/?api=1&query=' +
     encodeURIComponent([rec.name, rec.area, c.destination].filter(Boolean).join(' '));
   $('plMaps').onclick = () => { try { track('place_maps', { dest: c.destination || null }); } catch (_) {} };
+  /* ── R39: the public toggle — the owner's word, place by place.
+     A rowless been-to gets its row the moment it goes public. ── */
+  let pubBusy = false;
+  const paintPub = () => {
+    const on = CTX.pubSet.has(id);
+    $('plPubTg').classList.toggle('on', on);
+    $('plPubSub').textContent = on
+      ? (c.destination ? 'In your ' + cap(String(c.destination).toLowerCase()) + ' link and your public page'
+                       : 'In your links and your public page')
+      : 'Only you see it';
+  };
+  paintPub();
+  $('plPubBtn').onclick = async () => {
+    if (pubBusy) return;
+    pubBusy = true;
+    const want = !CTX.pubSet.has(id);
+    let err = null;
+    if (rec.id) {
+      const { error } = await sb.from('places').update({ pub: want }).eq('id', rec.id);
+      err = error;
+    } else if (want) {
+      const ins = await sb.from('places').insert({
+        user_id: CTX.user.id, curated_place_id: rec.curated_place_id,
+        name: rec.name, area: rec.area || null, category: rec.category || null,
+        pub: true, created_at: rec.created_at || undefined
+      }).select('id').single();
+      err = ins.error;
+      if (!err) { rec.id = ins.data.id; rec.been_only = false; CTX.savedSet.add(id); }
+    }
+    pubBusy = false;
+    if (err) { $('plPubSub').textContent = '⚠ Didn’t stick — tap again.'; return; }
+    rec.pub = want;
+    if (want) CTX.pubSet.add(id); else CTX.pubSet.delete(id);
+    paintPub();
+    track('place_pub', { on: want, dest: c.destination ? String(c.destination).toLowerCase() : null });
+    if (CV_SLUG != null) renderCollection(CV_SLUG, true);
+  };
   const nw = $('plNoteW');
   nw.hidden = true;
   $('plNoteSub').textContent = plNoteSubTx(rec);
@@ -1827,7 +1858,7 @@ function openPlaceSheet(cpid, rid) {
     track('place_note', { len: val.length });
     $('plNoteSub').textContent = plNoteSubTx(rec);
     nw.hidden = true;
-    if (CV_SLUG != null) renderCollection(CV_SLUG);
+    if (CV_SLUG != null) renderCollection(CV_SLUG, true);
   };
   try { track('place_sheet', { dest: c.destination ? String(c.destination).toLowerCase() : null, been: CTX.stampSet.has(id) }); } catch (_) {}
   $('plSh').classList.add('on');
@@ -1838,7 +1869,7 @@ $('cvAreas').addEventListener('click', (e) => {
   if (!rowEl) return;
   openPlaceSheet(rowEl.getAttribute('data-cpid'), rowEl.getAttribute('data-rid'));
 });
-function renderCollection(slug) {
+function renderCollection(slug, keepScroll) {
   if (!CTX || !CTX.groups || !CTX.groups.has(slug)) { location.hash = ''; return; }
   const g = CTX.groups.get(slug);
   SHELF_SECTIONS.forEach((id) => {
@@ -1849,9 +1880,49 @@ function renderCollection(slug) {
   $('cvGift').hidden = false;
   $('cvGift').onclick = () => openComposer(slug === '—' ? false : slug);
   const been = g.items.filter((r) => CTX.stampSet.has(String(r.curated_place_id))).length;
-  /* R28: been-to places ARE in the collection now — one honest count */
+  const pubN = g.items.filter((r) => CTX.pubSet.has(String(r.curated_place_id))).length;
+  /* R28: been-to places ARE in the collection now — one honest count.
+     R39: and the public/private split is always on the header. */
   $('cvCt').textContent = g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') +
-    (been ? ' · ✓ BEEN TO ' + been : '');
+    (been ? ' · ✓ BEEN TO ' + been : '') +
+    ' · ⤴ ' + pubN + ' PUBLIC' +
+    (g.items.length - pubN ? ' · ' + (g.items.length - pubN) + ' PRIVATE' : '');
+
+  /* ── R39: the guide rail — the gift page's chips, now for the owner.
+     Categories + a Public lens; a filter overrides the fold, All restores. */
+  const rail = $('cvRail');
+  const rTally = new Map();
+  g.items.forEach((r) => {
+    const c = String(r.category || '').trim().toLowerCase();
+    if (c) rTally.set(c, (rTally.get(c) || 0) + 1);
+  });
+  const rCats = [...rTally.entries()].filter(([, cn]) => cn >= 2)
+    .sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (rCats.length >= 2 || g.items.length > 3) {
+    rail.innerHTML = '<button type="button" class="gcat on" data-f="">All<i>' + g.items.length + '</i></button>' +
+      rCats.map(([c, cn]) => '<button type="button" class="gcat" data-f="c:' + esc(c) + '">' +
+        esc(c[0].toUpperCase() + c.slice(1)) + '<i>' + cn + '</i></button>').join('') +
+      '<button type="button" class="gcat" data-f="pub">⤴ Public<i>' + pubN + '</i></button>';
+    rail.hidden = false;
+    rail.onclick = (e) => {
+      const b = e.target.closest('.gcat');
+      if (!b) return;
+      const f = b.getAttribute('data-f');
+      rail.querySelectorAll('.gcat').forEach((x) => x.classList.toggle('on', x === b));
+      document.querySelectorAll('#cvAreas .cvpl[data-cpid]').forEach((row) => {
+        row.hidden = !f ? row.hasAttribute('data-fold')
+          : (f === 'pub' ? row.getAttribute('data-pub') !== '1'
+            : row.getAttribute('data-cat') !== f.slice(2));
+      });
+      document.querySelectorAll('#cvAreas .cvmore').forEach((m) => { m.hidden = !!f; });
+      document.querySelectorAll('#cvAreas .cvarea').forEach((sec) => {
+        sec.hidden = !sec.querySelector('.cvpl:not([hidden])');
+      });
+      const ap = $('cvAllPub');
+      if (ap) ap.hidden = !!f;
+      track('collection_filter', { dest: slug, f: f || 'all' });
+    };
+  } else { rail.hidden = true; rail.innerHTML = ''; rail.onclick = null; }
   const covers = g.items
     .map((r) => {
       const id = String(r.curated_place_id);
@@ -1885,26 +1956,37 @@ function renderCollection(slug) {
             : (CTX.worthSet.has(id) ? ['♥ WORTH IT', ' w'] : ['⚑ SAVED', ' s']);
           const mu = MEM.get(id);
           const pn = (!mu && c && c.photo_name) ? ' data-pn="' + esc(c.photo_name) + '"' : '';
-          const fold = items.length > 6 && i >= 5 ? ' hidden' : '';
+          const fold = items.length > 6 && i >= 5 ? ' hidden data-fold="1"' : '';
+          const isPub = CTX.pubSet.has(id);
           /* Round 26: the sender's one-liner lives on the row — and the
              ✎ door writes it (it rides with every gift) */
           /* R28: a been-only row has no places row yet — no ✎ until saved */
-          /* R38: every row is a DOOR to the place sheet */
+          /* R38: every row is a DOOR to the place sheet.
+             R39: the mark joins the sub line; the right side tells the
+             world-facing truth — public or private. */
           return '<div class="cvpl"' + fold + ' data-cpid="' + esc(id) + '"' +
+            ' data-cat="' + esc(String(r.category || '').toLowerCase()) + '"' +
+            ' data-pub="' + (isPub ? '1' : '') + '"' +
             (r.id ? ' data-rid="' + esc(String(r.id)) + '"' : '') + '><img alt="" loading="lazy"' + pn +
             ' src="' + esc(mu || catSrc(r.category)) + '">' +
             '<span class="n">' + esc(r.name) +
-              '<span>' + esc(String(r.category || '').toUpperCase()) + '</span>' +
+              '<span>' + esc([String(r.category || '').toUpperCase(), mk[0]].filter(Boolean).join(' · ')) + '</span>' +
               (r.notes ? '<span class="cvq">“' + esc(r.notes) + '”</span>' : '') + '</span>' +
-            '<span class="mk' + mk[1] + '">' + mk[0] + '</span><span class="chev">›</span></div>';
+            '<span class="pub ' + (isPub ? 'on' : 'off') + '">' + (isPub ? '⤴ PUBLIC' : 'PRIVATE') + '</span>' +
+            '<span class="chev">›</span></div>';
         }).join('') +
         (items.length > 6
           ? '<button type="button" class="cvmore">Show ' + (items.length - 5) + ' more in ' + esc(area) + ' ↓</button>'
           : '') +
       '</section>';
     }).join('');
+  /* R39: the one honest bulk move — Guy's "check everything for public" */
+  if (g.items.length - pubN > 0) {
+    $('cvAreas').insertAdjacentHTML('beforeend',
+      '<button type="button" class="cvmore" id="cvAllPub">⤴ Make all ' + g.items.length + ' public</button>');
+  }
   $('collView').hidden = false;
-  window.scrollTo(0, 0);
+  if (!keepScroll) window.scrollTo(0, 0); /* R39: a toggle repaint stays put */
   CV_SLUG = slug; /* R26: the note editor re-renders this collection */
   const names = [...document.querySelectorAll('#collView img[data-pn]')]
     .map((i) => i.getAttribute('data-pn'));
@@ -1914,10 +1996,48 @@ function renderCollection(slug) {
   });
   track('collection_view', { dest: slug });
 }
-$('cvAreas').addEventListener('click', (e) => {
+$('cvAreas').addEventListener('click', async (e) => {
   const b = e.target.closest('.cvmore');
   if (!b) return;
-  b.parentElement.querySelectorAll('.cvpl[hidden]').forEach((el) => { el.hidden = false; });
+  /* R39: make-all-public — rows get the flag, rowless been-tos get rows
+     (dated by the visit, so "This week" stays honest) */
+  if (b.id === 'cvAllPub') {
+    if (!CTX || !CTX.groups || CV_SLUG == null || b.disabled) return;
+    const g = CTX.groups.get(CV_SLUG);
+    if (!g) return;
+    b.disabled = true; b.textContent = 'Making them public…';
+    const updIds = [], insRecs = [];
+    g.items.forEach((r) => {
+      if (CTX.pubSet.has(String(r.curated_place_id))) return;
+      if (r.id) updIds.push(r.id); else insRecs.push(r);
+    });
+    let err = null;
+    if (updIds.length) {
+      const { error } = await sb.from('places').update({ pub: true }).in('id', updIds);
+      err = error;
+    }
+    if (!err && insRecs.length) {
+      const ins = await sb.from('places').insert(insRecs.map((r) => ({
+        user_id: CTX.user.id, curated_place_id: r.curated_place_id,
+        name: r.name, area: r.area || null, category: r.category || null,
+        pub: true, created_at: r.created_at || undefined
+      }))).select('id, curated_place_id');
+      err = ins.error;
+      if (!err) (ins.data || []).forEach((row) => {
+        const rec = insRecs.find((x) => String(x.curated_place_id) === String(row.curated_place_id));
+        if (rec) { rec.id = row.id; rec.been_only = false; CTX.savedSet.add(String(row.curated_place_id)); }
+      });
+    }
+    if (err) { b.disabled = false; b.textContent = '⚠ didn’t stick — tap to retry'; return; }
+    g.items.forEach((r) => { r.pub = true; CTX.pubSet.add(String(r.curated_place_id)); });
+    track('pub_all', { dest: CV_SLUG, n: g.items.length });
+    renderCollection(CV_SLUG, true);
+    return;
+  }
+  b.parentElement.querySelectorAll('.cvpl[hidden]').forEach((el) => {
+    el.hidden = false;
+    el.removeAttribute('data-fold'); /* an expanded area stays expanded under All */
+  });
   b.remove();
 });
 $('cvBack').addEventListener('click', () => { location.hash = ''; });
