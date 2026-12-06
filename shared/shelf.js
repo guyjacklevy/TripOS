@@ -133,7 +133,9 @@ function coverCard(g) {
     : '<img alt="" src="' + esc(catSrc('explore')) + '">';
   return '<a class="gc" href="#c/' + esc(slugOf(g.slug)) + '">' + img + '<span class="sh"></span>' +
     '<span class="nm"><b>' + esc(g.title) + '</b><span>' + g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') +
-    ' · ' + esc(g.label) + '</span></span></a>';
+    ' · ' + esc(g.label) + '</span>' +
+    /* R40: the card carries its collection's echo once the counts land */
+    '<span class="gec" data-gd="' + esc(g.slug) + '" hidden></span></span></a>';
 }
 /* Round 23: a new collection starts itself the moment you save a place
    somewhere new — so the tile opens the save sheet, never another world */
@@ -463,13 +465,38 @@ function render(m) {
         try { navigator.clipboard.writeText(b.getAttribute('data-copy')).then(done, done); } catch (_) { done(); }
       });
     });
-    /* the card's pill carries the CURRENT collection's own main link —
-       its destination row without a category, else the legacy row (17.9) */
-    /* Round 27: the card's pill shows the current collection's OWN link
-       only — the legacy unscoped link is listed in the sheet, not
-       pinned here */
-    const mainShare =
-      m.shares.find((s) => !s.category && String(s.destination || '').toLowerCase() === (m.currentSlug || '')) || null;
+    /* ── R40 (Guy: "I don't see the opens anywhere but the share
+       button"): the echo surfaces where you already look. The same real
+       per-link counts aggregate per COLLECTION onto the shelf cards and
+       the current card's pill, and total onto the YOU door. Counts,
+       never names — and never a new metric. ── */
+    const agg = { total: { links: 0, opened: 0, kept: 0 }, byDest: new Map() };
+    const paintEcho = () => {
+      agg.byDest.forEach((a, d) => {
+        const el = document.querySelector('.gec[data-gd="' + CSS.escape(d) + '"]');
+        if (el) {
+          el.textContent = a.links + ' LINK' + (a.links === 1 ? '' : 'S') +
+            ' · ' + a.opened + ' OPEN' + (a.opened === 1 ? '' : 'S') +
+            ' · ' + a.kept + ' KEEP' + (a.kept === 1 ? '' : 'S');
+          el.hidden = false;
+        }
+      });
+      const ec = $('curEcho');
+      if (ec && m.currentSlug && agg.byDest.has(m.currentSlug)) {
+        const a = agg.byDest.get(m.currentSlug);
+        ec.innerHTML = '<b>' + a.opened + '</b> OPENED · <b>' + a.kept + '</b> KEPT' +
+          (a.links > 1 ? ' · ' + a.links + ' LINKS' : '');
+        ec.hidden = false;
+        ec.onclick = openSheet;
+      }
+      const yp = document.querySelector('#yPub .svtl span');
+      if (yp && CTX && CTX.pubSet) {
+        yp.textContent = CTX.pubSet.size + ' place' + (CTX.pubSet.size === 1 ? '' : 's') + ' live · ' +
+          agg.total.opened + ' open' + (agg.total.opened === 1 ? '' : 's') + ' · ' +
+          agg.total.kept + ' keep' + (agg.total.kept === 1 ? '' : 's');
+      }
+    };
+    paintEcho();
     m.shares.forEach((s) => {
       fetch(cfg.url + '/functions/v1/profile?echo=' + encodeURIComponent(s.token))
         .then((r) => (r.ok ? r.json() : null))
@@ -477,12 +504,15 @@ function render(m) {
           const el = document.querySelector('#linkRows .e[data-tok="' + CSS.escape(s.token) + '"]');
           if (el && j) el.innerHTML = '<b>' + (j.opened || 0) + '</b> OPENED · <b>' + (j.kept || 0) + '</b> KEPT';
           else if (el) el.textContent = '';
-          const ec = $('curEcho');
-          if (j && mainShare && s.token === mainShare.token && ec) {
-            ec.innerHTML = '<b>' + (j.opened || 0) + '</b> OPENED · <b>' + (j.kept || 0) + '</b> KEPT';
-            ec.hidden = false;
-            ec.onclick = openSheet;
+          if (!j) return;
+          const d = String(s.destination || '').toLowerCase();
+          agg.total.links++; agg.total.opened += j.opened || 0; agg.total.kept += j.kept || 0;
+          if (d) {
+            const a = agg.byDest.get(d) || { links: 0, opened: 0, kept: 0 };
+            a.links++; a.opened += j.opened || 0; a.kept += j.kept || 0;
+            agg.byDest.set(d, a);
           }
+          paintEcho();
         }).catch(() => {});
     });
   } else if (m.signed) {

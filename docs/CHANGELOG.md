@@ -3,6 +3,16 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 6 Dec 2026 — Round 40: the echo at a glance
+Move 3 of the owner-control arc. The per-link opens/keeps counts
+(the same real numbers the links sheet always fetched) now
+aggregate per collection and surface where the owner already
+looks: each shelf collection card carries "N LINKS · X OPENS · Y
+KEEPS", the current card's pill shows its whole collection's echo
+(every link of that destination, not just the main one), and the
+YOU tab's public-page door says "N places live · X opens · Y
+keeps". Counts, never names; no new metric, just windows.
+
 ## 6 Dec 2026 — Round 39: public is per place — the owner's word
 Move 2 of the owner-control arc. The keepers rule stops being a
 gate and becomes the starting position: places.pub (null = default
