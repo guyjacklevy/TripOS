@@ -3,6 +3,14 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 7 Dec 2026 — Round 44 hotfix: minting a link works again
+Round 39 retired keepers/all and began writing scope='pub' on new gift
+links — but the database CHECK still only allowed the old values, so
+every fresh mint since 6 Dec failed with "didn't save — retry" (Guy's
+phone caught it). Widened the constraint (migration
+r44_scope_pub_allowed), proved the write path with a probe row, removed
+the probe. Database-only fix; existing links untouched.
+
 ## 7 Dec 2026 — Round 44: the claim happens at the keep moment
 The share-gift push, move 1. The funnel showed the leak: 18 people ever
 took a gift, only 5 reached the shelf, 2 became accounts — the signup ask
