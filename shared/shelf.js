@@ -147,6 +147,16 @@ $('linksSh').addEventListener('click', (e) => { if (e.target === $('linksSh')) $
 /* ── signed-in boot ── */
 async function bootSigned(user) {
   SAVE_USER = user;
+  /* R44: Google sign-ins redirect away before signin_ok can fire, so the
+     departing page leaves a note — counted once here, only if fresh. */
+  try {
+    const v = localStorage.getItem('pv_signin_via');
+    if (v) {
+      localStorage.removeItem('pv_signin_via');
+      const p = v.split(':');
+      if (Date.now() - (+p[1] || 0) < 900e3) track('signin_ok', { method: 'google', via: p[0] });
+    }
+  } catch (_) {}
   await claimAnon(user);
   const [plR, ckR, shR, ppR, rcR, pfR, trR] = await Promise.all([
     /* R38: notes ride along — they were written but never read back.
@@ -1725,6 +1735,7 @@ $('snBtn').addEventListener('click', () => openAuth('card'));
 $('ySign').addEventListener('click', (e) => { e.preventDefault(); openAuth('passport'); });
 $('auGoogle').addEventListener('click', async () => {
   $('auSt').textContent = 'Opening Google…';
+  try { localStorage.setItem('pv_signin_via', 'shelf:' + Date.now()); } catch (_) {}
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: location.origin + '/app/' }

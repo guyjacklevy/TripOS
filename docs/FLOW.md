@@ -1,6 +1,6 @@
 # The Flow — first value and time-to-value, per actor
 
-*Last updated: 21 Nov 2026. Three actors move through Prevoya: the
+*Last updated: 7 Dec 2026. Three actors move through Prevoya: the
 receiver, the sender, and the organic newcomer. For each: the flow step by
 step, the first value they get, how long it takes, and the levers that
 shorten it.*
@@ -11,9 +11,12 @@ shorten it.*
 1. A friend's WhatsApp message: one personal line + one link.
 2. Tap → the ceremony plays. No login, no install, no app store. Real
    places, real photos, the friend's marks (been / worth it / saved).
-3. "Take all" — one tap, still no account.
-4. "Start your own collection" → email code → lands on Your Bali with the
-   gift in its giver's gold lane, open, explained.
+3. "Keep all" — one tap, still no account.
+4. **The claim, right there (Round 44):** the keep bar flips to
+   "✓ KEPT — IN THIS BROWSER ONLY · Make them yours — Google". One tap →
+   Google → lands on /app/ signed, the buffer claimed into the account,
+   the gift in its giver's gold lane. A quiet "see them on your shelf →"
+   keeps the old anonymous door.
 5. ⚑ any place to make it theirs ("Yours begins") … → the relay carries
    them toward their own first gift.
 
@@ -21,10 +24,11 @@ shorten it.*
 trust, beautiful, in **~10 seconds, zero commitment**. This is the best
 time-to-value in the product and the reason the gift is the front door.
 
-**Friction left:** the signup (email + code) sits between "I took it" and
-"it's safe". The taken list already survives in the browser, but the
-promise "sign up = don't lose it" is the only reason to log in — keep it
-that honest.
+**Why the claim moved onto the gift page (7 Dec data):** of 18 takers
+all-time, only 5 ever reached the shelf and 2 became accounts — the
+two-page pilgrimage (gift → shelf → auth sheet → email code) died at
+step one. The ask now happens at the keep moment, as one tap. Email code
+remains on the shelf for the Google-less.
 
 ## 2. The sender
 

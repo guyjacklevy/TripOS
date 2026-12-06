@@ -600,12 +600,29 @@ function renderGift(data, token) {
      the public shelf fills, claimed on the first signed-in open */
   const btn = $('gfSaveAll');
   const already = places.length && places.every((p) => anonMap().has(String(p.id)));
-  const taken = () => {
-    btn.classList.add('done');
-    btn.textContent = '\u2713 Kept \u2014 open your shelf';
-    btn.onclick = () => { seed(null); location.href = '/app/'; };
+  /* ROUND 44: the claim happens HERE, at the keep moment. The funnel showed
+     13 of 18 takers never reached the shelf \u2014 the shelf can't do the asking.
+     One tap: Google sign-in straight from the gift, landing on /app/ where
+     claimAnon carries every kept place into the new account. */
+  const claim = () => {
+    seed(null);
+    try { localStorage.setItem('pv_signin_via', 'gift:' + Date.now()); } catch (_) {}
+    try { window.pvTrack && window.pvTrack('gift_signin', { t: token }); } catch (_) {}
+    location.href = cfg.url + '/auth/v1/authorize?provider=google&redirect_to=' +
+      encodeURIComponent(location.origin + '/app/');
   };
-  if (already) taken();
+  const claimState = () => {
+    btn.classList.remove('done');
+    btn.textContent = 'Make them yours \u2014 Google';
+    btn.onclick = claim;
+    const fr = document.querySelector('#gKeepbar .g-fr');
+    if (fr) {
+      fr.innerHTML = '\u2713 KEPT \u2014 IN THIS BROWSER ONLY<br><a href="/app/" id="gfShelf">SEE THEM ON YOUR SHELF \u2192</a>';
+      const sh = $('gfShelf');
+      if (sh) sh.addEventListener('click', () => seed(null));
+    }
+  };
+  if (already) claimState();
   else {
     btn.textContent = 'Keep all ' + n + ' \u2014 free';
     btn.onclick = () => {
@@ -618,7 +635,10 @@ function renderGift(data, token) {
       });
       seed(null);
       try { window.pvTrack && window.pvTrack('share_save_tap', { kind: 'list', n: n, t: token }); } catch (_) {}
-      taken();
+      /* instant \u2713 first, then the bar turns into the claim (feedback rule) */
+      btn.classList.add('done');
+      btn.textContent = '\u2713 Kept';
+      setTimeout(claimState, 900);
     };
   }
 

@@ -3,6 +3,19 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 7 Dec 2026 — Round 44: the claim happens at the keep moment
+The share-gift push, move 1. The funnel showed the leak: 18 people ever
+took a gift, only 5 reached the shelf, 2 became accounts — the signup ask
+lived two pages away from the moment of received value. Now, after
+"Keep all", the gift's keep bar itself flips to "✓ KEPT — IN THIS BROWSER
+ONLY · Make them yours — Google": one tap, Google sign-in, back into
+/app/ where the kept places are claimed into the new account (the
+existing buffer-claim path, untouched). A quiet underlined "see them on
+your shelf →" keeps the anonymous door. Also fixed a measurement hole:
+Google sign-ins redirect away before `signin_ok` could fire, so the
+departing page now leaves a short-lived note that the signed boot counts
+once (`method: google, via: gift|shelf`). New event: `gift_signin`.
+
 ## 6 Dec 2026 — Round 43: the clipped texts read clean (data repair)
 The import had cut many curated texts mid-sentence (why ~240
 chars, tip ~220, timing ~130 — 329 places affected). Repaired in
