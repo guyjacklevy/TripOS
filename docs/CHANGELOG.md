@@ -3,6 +3,18 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 6 Dec 2026 — Round 43: the clipped texts read clean (data repair)
+The import had cut many curated texts mid-sentence (why ~240
+chars, tip ~220, timing ~130 — 329 places affected). Repaired in
+the database without inventing a word: each clipped text trimmed
+to its last full sentence, else to a clause boundary with a
+period, else marked honestly with an ellipsis. Originals kept in
+curated_text_backup_r43 (reversible). Zero dangling texts remain;
+verified live on the Bali gift link (Bambu Fitness now ends
+"…professional trainers."). A richer regeneration pass — rewriting
+from the source reviews so nothing is lost — stays queued for
+Guy's call, since it costs API money.
+
 ## 6 Dec 2026 — Round 42: two lines first, and the bulk follows the lens
 Guy's R41 test: the info is right but too long, and make-all-public
 should obey the active filter. (1) Both place sheets (owner + gift)
