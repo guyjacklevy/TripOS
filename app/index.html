@@ -339,15 +339,15 @@ button.gc{font-family:var(--body);cursor:pointer;padding:0;width:100%;text-align
 .yct{font-family:var(--mono);font-size:.56rem;letter-spacing:.1em;color:var(--soft);margin:6px 0 0}
 .yprof .plink{margin-top:12px}
 .ydoors{margin-top:24px}
-.ydoor{display:flex;align-items:center;gap:11px;width:100%;margin-top:10px;background:var(--card);
-  border:1px solid var(--line);border-radius:13px;padding:13px 14px;text-decoration:none;color:var(--ink);
-  box-shadow:0 3px 10px rgba(40,30,10,.07);cursor:pointer;font-family:var(--body);text-align:left}
-.ydoor:active{transform:scale(.985)}
-button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
-.ydoor b{font-size:.88rem;font-weight:900;font-family:var(--body)}
-.ydoor span{display:block;font-family:var(--mono);font-size:.5rem;letter-spacing:.06em;color:var(--soft);margin-top:2px}
-.ydoor .chev{margin-left:auto;color:var(--soft);font-weight:800}
-.ydoor.em b{color:var(--green)}
+/* Round 34: the doors reuse the save sheet's list parts — one
+   component set across the world */
+.ydoors .svmenu{margin-top:10px;background:var(--card)}
+a.svitem{text-decoration:none;color:var(--ink)}
+.svitem.solo{border:1px solid var(--line);border-radius:16px;background:var(--card);margin-top:10px}
+.svitem.em .svtl b{color:var(--green)}
+.ic-tp{background:#8a8676}
+.ylbl{margin:20px 0 0;font-family:var(--mono);font-size:.54rem;letter-spacing:.1em;color:var(--soft)}
+.ylbl + .svmenu{margin-top:8px}
 .yout{display:block;margin:24px auto 0;background:none;border:0;cursor:pointer;
   font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;color:var(--soft);text-decoration:underline}
 
@@ -437,14 +437,22 @@ button.ydoor{font-family:var(--body);text-align:left;cursor:pointer}
         <p class="yct" id="yCt"></p>
         <button type="button" class="plink" id="yLink" hidden></button>
       </div>
+      <!-- Round 34: the doors speak the save sheet's list language —
+           grouped cards, icon tiles, one sentence each. The planner
+           group hides with its label on an anonymous shelf (.ytrip). -->
       <div class="ydoors">
-        <a class="ydoor em" id="ySign" href="#signin" hidden><span><b>Sign in — keep them forever</b><span>FREE · GOOGLE OR A 6-DIGIT EMAIL CODE · RIGHT HERE</span></span><span class="chev">›</span></a>
-        <a class="ydoor" id="yPub" href="#" hidden><span><b>Your public page</b><span>WHAT A STRANGER SEES AT YOUR LINK</span></span><span class="chev">›</span></a>
-        <!-- Round 25.1: the camera-roll flow lives HERE now (24.3) — this
-             door opens the photo picker in this world, no planner jump -->
-        <button type="button" class="ydoor em" id="yPhotos"><span><b>⌲ Camera roll → collection</b><span>JUST BACK? YOUR PHOTOS FIND THEIR PLACES — RIGHT HERE</span></span><span class="chev">›</span></button>
-        <a class="ydoor ytrip" href="/app/trip/#today"><span><b>On a trip now</b><span>TODAY · ROUTE · CONCIERGE · OPENS THE TRIP PLANNER</span></span><span class="chev">›</span></a>
-        <a class="ydoor ytrip" href="/app/trip/#you"><span><b>Passport, packing & flight prep</b><span>OPENS THE TRIP PLANNER, WHERE THEY ALWAYS WERE</span></span><span class="chev">›</span></a>
+        <a class="svitem solo em" id="ySign" href="#signin" hidden><i class="svic ic-ck">☉</i><span class="svtl"><b>Sign in — keep them forever</b><span>Free — Google or a 6-digit email code</span></span><span class="svchev">›</span></a>
+        <div class="svmenu">
+          <!-- Round 25.1: the camera-roll flow lives HERE (24.3) — this
+               door opens the photo picker in this world, no planner jump -->
+          <button type="button" class="svitem" id="yPhotos"><i class="svic ic-ph">⌖</i><span class="svtl"><b>Camera roll → collection</b><span>Just back? Your photos find their places</span></span><span class="svchev">›</span></button>
+          <a class="svitem" id="yPub" href="#" hidden><i class="svic ic-gm">⌲</i><span class="svtl"><b>Your public page</b><span>What a stranger sees at your link</span></span><span class="svchev">›</span></a>
+        </div>
+        <p class="ylbl ytrip">THE TRIP PLANNER</p>
+        <div class="svmenu ytrip">
+          <a class="svitem" href="/app/trip/#today"><i class="svic ic-tp">◔</i><span class="svtl"><b>On a trip now</b><span>Today, route and concierge</span></span><span class="svchev">›</span></a>
+          <a class="svitem" href="/app/trip/#you"><i class="svic ic-tp">✈</i><span class="svtl"><b>Passport, packing & flight prep</b><span>Where they always were</span></span><span class="svchev">›</span></a>
+        </div>
       </div>
       <button type="button" class="yout" id="yOut" hidden>sign out</button>
     </div>

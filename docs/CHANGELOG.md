@@ -3,6 +3,19 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 6 Dec 2026 — Round 34: the YOU doors join the one list language
+The YOU tab's doors — until now five separate caps-heavy cards —
+reuse the save sheet's list parts: grouped cards, icon tiles, a
+title and one sentence. Your own acts sit in one card (Camera roll
+→ collection with the same amber ⌖ as the photo door, Your public
+page), and the two planner doors sit in their own card under a
+small THE TRIP PLANNER label — the world-jump stays labeled, just
+by the group instead of a caps sentence on every door. The sign-in
+door is a single emphasized card for the anonymous, and the whole
+planner group hides with its label on an anonymous shelf, exactly
+as the doors did. Same ids, same handlers, zero behavior change;
+the old .ydoor dress retired.
+
 ## 6 Dec 2026 — Round 33: the share side goes quiet too
 The same Apple-quiet pass the save sheet got (R31), now on the share
 surfaces. Sheet subtitles are one grey sentence instead of mono caps
