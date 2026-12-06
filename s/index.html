@@ -192,6 +192,10 @@ a.gal .chev{flex:none;margin-left:auto;color:var(--gsoft);font-weight:800;font-s
 .gsinfo .w{margin:0;font-size:.84rem;line-height:1.5;color:var(--gi);font-weight:600}
 .gsinfo .f{margin:9px 0 0;font-family:var(--gmono);font-size:.56rem;letter-spacing:.08em;color:var(--ggreen)}
 .gsinfo .k{margin:9px 0 0;font-size:.78rem;line-height:1.5;color:var(--gdim)}
+/* R42: two lines first — MORE opens the rest */
+.gsinfo.clamp .w{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gsmore{display:block;margin-top:9px;background:none;border:0;padding:0;cursor:pointer;
+  font-family:var(--gmono);font-size:.56rem;letter-spacing:.1em;color:var(--ggreen);font-weight:700}
 .g-save1{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:16px;
   border-radius:999px;background:#1c1c18;color:var(--gp);font-weight:800;font-size:.98rem;border:0;cursor:pointer;
   font-family:'Nunito',system-ui,sans-serif;box-shadow:0 8px 22px rgba(40,30,10,.22);transition:transform .15s ease-out}

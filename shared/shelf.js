@@ -1772,6 +1772,7 @@ function showShelf() {
   });
 }
 let CV_SLUG = null;
+let CV_FILTER = ''; /* R42: the collection view's active lens ('', 'pub', 'c:<cat>') */
 /* ── Round 38 (Guy's audit): THE PLACE SHEET — the owner's room for one
    place. Every collection row opens it: photo, category · area · your
    mark, ⌖ Open in Maps, and ✎ your line — on EVERY place. The old row
@@ -1826,14 +1827,30 @@ function openPlaceSheet(cpid, rid) {
   if (c.price_level) facts.push('$'.repeat(Math.max(1, Math.min(4, c.price_level))));
   if (Array.isArray(c.best_time) && c.best_time.length) facts.push(c.best_time.map((t) => String(t).toUpperCase()).join(' · '));
   if (c.book_ahead) facts.push('BOOK AHEAD');
+  /* R42 (Guy): two lines first — MORE opens the rest. The why clamps,
+     the facts stay, the good-to-knows wait behind one tap. */
+  const knows = [c.tip, c.timing_note, c.price_note].filter(Boolean);
   let ih = '';
   if (c.why) ih += '<p class="plwhy">' + esc(c.why) + '</p>';
   if (facts.length) ih += '<p class="plfacts">' + esc(facts.join('   ·   ')) + '</p>';
-  [c.tip, c.timing_note, c.price_note].filter(Boolean).forEach((k) => {
-    ih += '<p class="plknow">' + esc(k) + '</p>';
-  });
-  $('plInfo').innerHTML = ih;
-  $('plInfo').hidden = !ih;
+  if (knows.length) {
+    ih += '<div class="plmorew" hidden>' +
+      knows.map((k) => '<p class="plknow">' + esc(k) + '</p>').join('') + '</div>';
+  }
+  if (knows.length || (c.why && c.why.length > 140)) {
+    ih += '<button type="button" class="plmore">MORE ↓</button>';
+  }
+  const pi = $('plInfo');
+  pi.innerHTML = ih;
+  pi.classList.add('clamp');
+  pi.hidden = !ih;
+  const mb = pi.querySelector('.plmore');
+  if (mb) mb.onclick = () => {
+    pi.classList.remove('clamp');
+    const w = pi.querySelector('.plmorew');
+    if (w) w.hidden = false;
+    mb.remove();
+  };
   $('plMaps').href = 'https://www.google.com/maps/search/?api=1&query=' +
     encodeURIComponent([rec.name, rec.area, c.destination].filter(Boolean).join(' '));
   $('plMaps').onclick = () => { try { track('place_maps', { dest: c.destination || null }); } catch (_) {} };
@@ -1920,6 +1937,7 @@ $('cvAreas').addEventListener('click', (e) => {
 });
 function renderCollection(slug, keepScroll) {
   if (!CTX || !CTX.groups || !CTX.groups.has(slug)) { location.hash = ''; return; }
+  if (CV_SLUG !== slug) CV_FILTER = ''; /* R42: a filter belongs to ITS collection */
   const g = CTX.groups.get(slug);
   SHELF_SECTIONS.forEach((id) => {
     const el = $(id);
@@ -1947,6 +1965,34 @@ function renderCollection(slug, keepScroll) {
   });
   const rCats = [...rTally.entries()].filter(([, cn]) => cn >= 2)
     .sort((a, b) => b[1] - a[1]).slice(0, 8);
+  /* R42 (Guy): the bulk button FOLLOWS the filter — on Food it means
+     "make all the food public", on the Public lens it rests. The active
+     filter survives a repaint (a toggle or a bulk never loses your place). */
+  const bulkScope = () => {
+    if (CV_FILTER === 'pub') return { list: [], n: 0, cat: null };
+    const cat = CV_FILTER.indexOf('c:') === 0 ? CV_FILTER.slice(2) : null;
+    const inSlice = g.items.filter((r) => !cat || String(r.category || '').toLowerCase() === cat);
+    return { list: inSlice.filter((r) => !CTX.pubSet.has(String(r.curated_place_id))), n: inSlice.length, cat };
+  };
+  const paintBulk = () => {
+    const ap = $('cvAllPub');
+    if (!ap) return;
+    const s = bulkScope();
+    ap.hidden = !s.list.length;
+    if (s.list.length) ap.textContent = '⤴ Make all ' + s.n + (s.cat ? ' ' + s.cat : '') + ' public';
+  };
+  const applyRows = (f) => {
+    document.querySelectorAll('#cvAreas .cvpl[data-cpid]').forEach((row) => {
+      row.hidden = !f ? row.hasAttribute('data-fold')
+        : (f === 'pub' ? row.getAttribute('data-pub') !== '1'
+          : row.getAttribute('data-cat') !== f.slice(2));
+    });
+    document.querySelectorAll('#cvAreas .cvmore:not(#cvAllPub)').forEach((m) => { m.hidden = !!f; });
+    document.querySelectorAll('#cvAreas .cvarea').forEach((sec) => {
+      sec.hidden = !sec.querySelector('.cvpl:not([hidden])');
+    });
+    paintBulk();
+  };
   if (rCats.length >= 2 || g.items.length > 3) {
     /* R41 (Guy couldn't find it): the Public lens is a CONTROL, not a
        category — it stands right after All, never off-screen at the end
@@ -1959,22 +2005,12 @@ function renderCollection(slug, keepScroll) {
     rail.onclick = (e) => {
       const b = e.target.closest('.gcat');
       if (!b) return;
-      const f = b.getAttribute('data-f');
+      CV_FILTER = b.getAttribute('data-f') || '';
       rail.querySelectorAll('.gcat').forEach((x) => x.classList.toggle('on', x === b));
-      document.querySelectorAll('#cvAreas .cvpl[data-cpid]').forEach((row) => {
-        row.hidden = !f ? row.hasAttribute('data-fold')
-          : (f === 'pub' ? row.getAttribute('data-pub') !== '1'
-            : row.getAttribute('data-cat') !== f.slice(2));
-      });
-      document.querySelectorAll('#cvAreas .cvmore').forEach((m) => { m.hidden = !!f; });
-      document.querySelectorAll('#cvAreas .cvarea').forEach((sec) => {
-        sec.hidden = !sec.querySelector('.cvpl:not([hidden])');
-      });
-      const ap = $('cvAllPub');
-      if (ap) ap.hidden = !!f;
-      track('collection_filter', { dest: slug, f: f || 'all' });
+      applyRows(CV_FILTER);
+      track('collection_filter', { dest: slug, f: CV_FILTER || 'all' });
     };
-  } else { rail.hidden = true; rail.innerHTML = ''; rail.onclick = null; }
+  } else { rail.hidden = true; rail.innerHTML = ''; rail.onclick = null; CV_FILTER = ''; }
   const covers = g.items
     .map((r) => {
       const id = String(r.curated_place_id);
@@ -2033,12 +2069,16 @@ function renderCollection(slug, keepScroll) {
       '</section>';
     }).join('');
   /* R39: the one honest bulk move — Guy's "check everything for public".
-     R41: it stands at the TOP, under the rail — at the bottom of 137
-     rows nobody ever met it. */
-  if (g.items.length - pubN > 0) {
-    $('cvAreas').insertAdjacentHTML('afterbegin',
-      '<button type="button" class="cvmore cvtop" id="cvAllPub">⤴ Make all ' + g.items.length + ' public</button>');
+     R41: it stands at the TOP, under the rail. R42: it follows the
+     active lens — paintBulk owns its words and its visibility. */
+  $('cvAreas').insertAdjacentHTML('afterbegin',
+    '<button type="button" class="cvmore cvtop" id="cvAllPub" hidden>⤴ Make all public</button>');
+  if (CV_FILTER) {
+    const chip = rail.querySelector('.gcat[data-f="' + CV_FILTER + '"]');
+    if (chip) rail.querySelectorAll('.gcat').forEach((x) => x.classList.toggle('on', x === chip));
+    else CV_FILTER = '';
   }
+  applyRows(CV_FILTER);
   $('collView').hidden = false;
   if (!keepScroll) window.scrollTo(0, 0); /* R39: a toggle repaint stays put */
   CV_SLUG = slug; /* R26: the note editor re-renders this collection */
@@ -2060,8 +2100,11 @@ $('cvAreas').addEventListener('click', async (e) => {
     const g = CTX.groups.get(CV_SLUG);
     if (!g) return;
     b.disabled = true; b.textContent = 'Making them public…';
+    /* R42: the bulk acts on the ACTIVE lens — all, or one category */
+    const bCat = CV_FILTER.indexOf('c:') === 0 ? CV_FILTER.slice(2) : null;
+    const scoped = g.items.filter((r) => !bCat || String(r.category || '').toLowerCase() === bCat);
     const updIds = [], insRecs = [];
-    g.items.forEach((r) => {
+    scoped.forEach((r) => {
       if (CTX.pubSet.has(String(r.curated_place_id))) return;
       if (r.id) updIds.push(r.id); else insRecs.push(r);
     });
@@ -2083,8 +2126,8 @@ $('cvAreas').addEventListener('click', async (e) => {
       });
     }
     if (err) { b.disabled = false; b.textContent = '⚠ didn’t stick — tap to retry'; return; }
-    g.items.forEach((r) => { r.pub = true; CTX.pubSet.add(String(r.curated_place_id)); });
-    track('pub_all', { dest: CV_SLUG, n: g.items.length });
+    scoped.forEach((r) => { r.pub = true; CTX.pubSet.add(String(r.curated_place_id)); });
+    track('pub_all', { dest: CV_SLUG, n: scoped.length, cat: bCat });
     renderCollection(CV_SLUG, true);
     return;
   }

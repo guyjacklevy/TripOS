@@ -3,6 +3,16 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 6 Dec 2026 — Round 42: two lines first, and the bulk follows the lens
+Guy's R41 test: the info is right but too long, and make-all-public
+should obey the active filter. (1) Both place sheets (owner + gift)
+open with the why clamped to two lines and the facts line; tips,
+timing and price notes wait behind one MORE ↓ tap. (2) The bulk
+button follows the lens: on Food it reads "⤴ Make all 26 food
+public" and publishes only that category; on the ⤴ Public lens it
+rests; and the active filter now SURVIVES a repaint — a toggle or
+a bulk never throws you back to All (pub_all carries cat).
+
 ## 6 Dec 2026 — Round 41: the place carries its knowledge — and the
 controls stand where you look
 Guy's phone test of R38-40: he couldn't find the Public lens (last

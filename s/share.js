@@ -503,12 +503,27 @@ function renderGift(data, token) {
       if (p.price) facts.push('$'.repeat(Math.max(1, Math.min(4, p.price))));
       if (Array.isArray(p.best) && p.best.length) facts.push(p.best.map((t) => String(t).toUpperCase()).join(' · '));
       if (p.book) facts.push('BOOK AHEAD');
+      /* R42: two lines first — MORE opens the rest */
+      const knows = [p.tip, p.timing].filter(Boolean);
       let ih = '';
       if (p.why) ih += '<p class="w">' + esc(p.why) + '</p>';
       if (facts.length) ih += '<p class="f">' + esc(facts.join('   ·   ')) + '</p>';
-      [p.tip, p.timing].filter(Boolean).forEach((k) => { ih += '<p class="k">' + esc(k) + '</p>'; });
+      if (knows.length) {
+        ih += '<div class="gsw" hidden>' + knows.map((k) => '<p class="k">' + esc(k) + '</p>').join('') + '</div>';
+      }
+      if (knows.length || (p.why && String(p.why).length > 140)) {
+        ih += '<button type="button" class="gsmore">MORE ↓</button>';
+      }
       gi.innerHTML = ih;
+      gi.classList.add('clamp');
       gi.hidden = !ih;
+      const mb = gi.querySelector('.gsmore');
+      if (mb) mb.onclick = () => {
+        gi.classList.remove('clamp');
+        const w = gi.querySelector('.gsw');
+        if (w) w.hidden = false;
+        mb.remove();
+      };
     }
     $('gShMaps').href = 'https://www.google.com/maps/search/?api=1&query=' +
       encodeURIComponent([p.name, p.area, DEST].filter(Boolean).join(' '));
