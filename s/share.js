@@ -192,6 +192,42 @@ function storyOrder(places) {
    list divided by area, with the keep bar riding the bottom. The old
    4-beat ceremony retired: the story IS the opening. */
 function renderGift(data, token) {
+  /* ── R37 (Guy's social audit, note 1): a city door on a multi-destination
+     link opens THAT city's own guide — the whole page scopes to the city
+     (title, counts, chapters, rail, keep-all), and the other cities wait
+     behind one quiet row. One link stays one link. ── */
+  const capC = (s) => String(s || '').trim().replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase());
+  const slugC = (s) => String(s).replace(/[^a-z0-9]+/g, '-');
+  const ALL_PLACES = data.places || [];
+  const DEST_SLUGS = data.destination ? [] :
+    [...new Set(ALL_PLACES.map((p) => String(p.destination || '').trim().toLowerCase()).filter(Boolean))];
+  let CITY_OTHERS = null;
+  if (DEST_SLUGS.length > 1) {
+    /* a city hash is a DOOR, not an anchor — crossing one reloads the page
+       into that city's view (or back to the whole gift) */
+    window.addEventListener('hashchange', () => {
+      const w = location.hash.replace(/^#ga-/, '');
+      if (!w || DEST_SLUGS.some((d) => slugC(d) === w)) location.reload();
+    });
+    const want = /^#ga-/.test(location.hash) ? location.hash.slice(4) : '';
+    const pick = want ? DEST_SLUGS.find((d) => slugC(d) === want) : null;
+    const cps = pick ? ALL_PLACES.filter((p) => String(p.destination || '').toLowerCase() === pick) : [];
+    if (cps.length) {
+      data = Object.assign({}, data, {
+        destination: capC(pick), places: cps,
+        counts: {
+          places: cps.length,
+          areas: new Set(cps.map((p) => p.area)).size,
+          withPhotos: cps.filter((p) => p.photo).length
+        }
+      });
+      CITY_OTHERS = DEST_SLUGS.filter((d) => d !== pick).map((d) => ({
+        slug: slugC(d), title: capC(d),
+        n: ALL_PLACES.filter((p) => String(p.destination || '').toLowerCase() === d).length
+      }));
+      try { window.pvTrack && window.pvTrack('share_city', { t: token, city: pick }); } catch (_) {}
+    }
+  }
   const DEST = data.destination || null; /* v15: null = places span destinations */
   const name = data.name || 'a traveler';
   const places = data.places || [];
@@ -208,8 +244,9 @@ function renderGift(data, token) {
     ? name + ' saved you their ' + DEST + (CAT ? ' ' + CAT : '')
     : name + ' saved you ' + n + (CAT ? ' ' + CAT : '') + ' place' + (n === 1 ? '' : 's');
   if (data.note) { $('gNoteTx').textContent = data.note; $('gNoteW').hidden = false; }
-  $('gCts').innerHTML = '<b>' + n + ' PLACES</b> \u00b7 ' +
-    ((data.counts && data.counts.areas) || 1) + ' AREAS' +
+  const nAreas = (data.counts && data.counts.areas) || 1;
+  $('gCts').innerHTML = '<b>' + n + ' PLACE' + (n === 1 ? '' : 'S') + '</b> \u00b7 ' +
+    nAreas + ' AREA' + (nAreas === 1 ? '' : 'S') +
     (been ? ' \u00b7 ' + been + ' BEEN TO' : '') +
     (withPh ? ' \u00b7 ' + withPh + ' WITH ' + esc(NAME_U) + '\u2019S PHOTOS' : '');
 
@@ -357,6 +394,27 @@ function renderGift(data, token) {
     watchRowPhotos();
   }
 
+  /* \u2500\u2500 R37: the quiet doors to the rest of a multi-city gift \u2014 plain
+     links (a door switch is a page turn, never a re-render) \u2500\u2500 */
+  if (CITY_OTHERS && CITY_OTHERS.length) {
+    const base = location.pathname + location.search;
+    const total = ALL_PLACES.length;
+    $('gChaps').insertAdjacentHTML('beforeend',
+      '<section class="g-also"><h2>Also in this gift</h2>' +
+      CITY_OTHERS.map((o) =>
+        '<a class="gal" href="' + base + '#ga-' + esc(o.slug) + '">' +
+        '<span class="ic">' + esc((o.title[0] || '\u00b7').toUpperCase()) + '</span>' +
+        '<span class="n">' + esc(name) + '\u2019s ' + esc(o.title) +
+          '<span class="s">' + o.n + ' PLACE' + (o.n === 1 ? '' : 'S') + '</span></span>' +
+        '<span class="chev">\u203a</span></a>').join('') +
+      '<a class="gal" href="' + base + '">' +
+        '<span class="ic">\u2261</span>' +
+        '<span class="n">The whole gift' +
+          '<span class="s">' + total + ' PLACES \u00b7 EVERY CITY TOGETHER</span></span>' +
+        '<span class="chev">\u203a</span></a>' +
+      '</section>');
+  }
+
   /* \u2500\u2500 Round 35 (Guy): the guide rail \u2014 THIS gift's categories as
      sticky chips. One tap filters every chapter and the contents;
      the areas stay the skeleton underneath. Category-scoped links
@@ -405,10 +463,11 @@ function renderGift(data, token) {
     ? 'Made from ' + been + ' real visit' + (been === 1 ? '' : 's') + ', stamped as they happened.'
     : 'Saved one by one \u2014 a collection, not a listicle.';
 
-  /* R36: a profile's city card deep-links straight to its chapter \u2014
-     the content renders after the fetch, so the native anchor jump
-     needs this hand */
-  if (/^#ga-/.test(location.hash)) {
+  /* R37: a city door opens at the top of ITS page, never mid-scroll;
+     any other #ga- hash keeps the R36 chapter jump */
+  if (CITY_OTHERS) {
+    setTimeout(() => { try { window.scrollTo(0, 0); } catch (_) {} }, 80);
+  } else if (/^#ga-/.test(location.hash)) {
     const dlEl = document.getElementById(location.hash.slice(1));
     if (dlEl) setTimeout(() => { try { dlEl.scrollIntoView({ block: 'start' }); } catch (_) {} }, 80);
   }

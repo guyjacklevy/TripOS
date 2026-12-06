@@ -3,6 +3,21 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 6 Dec 2026 — Round 37: a city door opens the city's own guide
+Guy's phone test of R36: the Tel Aviv card opened the old 65-place
+mixed page — honest card, confusing room. Now a city hash on a
+multi-destination gift link (#ga-<city>) scopes the WHOLE page to
+that city before render: "Guy saved you their Tel Aviv-Yafo", 15
+places, that city's areas as chapters, its own category rail, its
+own photo story, "Keep all 15". The other cities wait behind one
+quiet "Also in this gift" card (Guy's Bali — 50 places › / The
+whole gift — 65 places ›); a door switch is a real page turn
+(hashchange reloads), and the mixed contents rows on the full view
+became the same doors. A city view always opens at the top. Counts
+bar learned singulars (1 AREA, not 1 AREAS). No server change —
+same link, same payload, the page just opens through the right
+door. Event: share_city{t, city}.
+
 ## 6 Dec 2026 — Round 36: the profile is a shelf of city guides
 The second half of Guy's social-profile audit. The /g/ lobby never
 shows a "places" dump again: profile v9 splits a link that spans
