@@ -102,6 +102,17 @@ body.day #shGone .orb{display:none}
 .g-scap{margin:12px 0 0;text-align:center;font-family:var(--gmono);font-size:.56rem;letter-spacing:.1em;color:var(--gsoft)}
 
 /* ── B · what's inside + the chapters ── */
+/* Round 35: the guide rail — sticky category chips; the page becomes
+   a usable guide ("where do I eat tonight" = one tap) */
+.gcats{position:sticky;top:0;z-index:20;display:flex;gap:7px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  margin-top:24px;padding:10px 2px;background:linear-gradient(var(--gp) 82%,rgba(250,246,238,0));scrollbar-width:none}
+.gcats::-webkit-scrollbar{display:none}
+.gcat{flex:none;border:1.5px solid var(--gline);border-radius:999px;padding:9px 14px;background:var(--gcard);
+  font-family:inherit;font-weight:800;font-size:.8rem;color:var(--gdim);cursor:pointer}
+.gcat i{font-style:normal;font-family:var(--gmono);font-size:.62rem;color:var(--gsoft);margin-left:5px;font-weight:500}
+.gcat.on{border-color:var(--ggreen);background:#e9f6ee;color:#19513f}
+.gcat.on i{color:var(--ggreen)}
+.gcat:active{transform:scale(.96)}
 .g-toc{margin-top:24px;background:var(--gcard);border:1px solid var(--gline);border-radius:14px;padding:14px 16px;
   box-shadow:0 4px 14px rgba(40,30,10,.08)}
 .g-toc h2{margin:0;font-size:.95rem;font-weight:900;color:var(--gi)}
@@ -257,6 +268,10 @@ body.day #shGone .orb{display:none}
         <span class="g-hint">TAP FOR THE NEXT ONE →</span>
       </div>
       <p class="g-scap" id="gScap" hidden></p>
+
+      <!-- Round 35: the guide rail — this gift's categories as sticky
+           chips; one tap filters the whole page -->
+      <div class="gcats" id="gCats" hidden></div>
 
       <nav class="g-toc" id="gToc" hidden aria-label="Contents">
         <h2>What’s inside</h2>

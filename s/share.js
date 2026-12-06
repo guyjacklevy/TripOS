@@ -330,7 +330,8 @@ function renderGift(data, token) {
         /* ROUND 16.1 (Guy): a chapter opens at 3 — the rest wait behind one
            tap; and every row is a door (the chevron says so) */
         const fold = c.ps.length > 4 && i >= 3;
-        return '<div class="g-pl" role="button" tabindex="0" data-id="' + esc(String(p.id)) + '"' + (fold ? ' hidden' : '') + '>' +
+        return '<div class="g-pl" role="button" tabindex="0" data-id="' + esc(String(p.id)) +
+          '" data-cat="' + esc(String(p.category || '').toLowerCase()) + '"' + (fold ? ' hidden data-fold="1"' : '') + '>' +
           '<img alt="" loading="lazy"' + pn + cred + ' src="' + esc(p.photo || catSrc(p.category)) + '">' +
           '<span class="n">' + esc(p.name) + (p.verified ? ' <span class="pv">\u2713</span>' : '') +
             '<span class="s">' + esc([p.category, c.areas.length > 1 ? p.area : null]
@@ -348,6 +349,51 @@ function renderGift(data, token) {
     $('gChaps').insertAdjacentHTML('beforeend',
       '<p class="g-gcred">PLACE PHOTOS \u00b7 THEIR GOOGLE CONTRIBUTORS</p>');
     watchRowPhotos();
+  }
+
+  /* \u2500\u2500 Round 35 (Guy): the guide rail \u2014 THIS gift's categories as
+     sticky chips. One tap filters every chapter and the contents;
+     the areas stay the skeleton underneath. Category-scoped links
+     are one slice already, so they carry no rail. \u2500\u2500 */
+  if (!CAT) {
+    const tally = new Map();
+    places.forEach((p) => {
+      const c = String(p.category || '').trim().toLowerCase();
+      if (c) tally.set(c, (tally.get(c) || 0) + 1);
+    });
+    const cats = [...tally.entries()].filter(([, cn]) => cn >= 2)
+      .sort((a, b) => b[1] - a[1]).slice(0, 8);
+    if (cats.length >= 2) {
+      const rail = $('gCats');
+      rail.innerHTML = '<button type="button" class="gcat on" data-cat="">All<i>' + places.length + '</i></button>' +
+        cats.map(([c, cn]) => '<button type="button" class="gcat" data-cat="' + esc(c) + '">' +
+          esc(c[0].toUpperCase() + c.slice(1)) + '<i>' + cn + '</i></button>').join('');
+      rail.hidden = false;
+      rail.addEventListener('click', (e) => {
+        const b = e.target.closest('.gcat');
+        if (!b) return;
+        const cat = b.getAttribute('data-cat') || null;
+        rail.querySelectorAll('.gcat').forEach((x) => x.classList.toggle('on', x === b));
+        /* rows: a filter overrides the fold; All restores it */
+        document.querySelectorAll('#gChaps .g-pl').forEach((row) => {
+          row.hidden = cat ? row.getAttribute('data-cat') !== cat : row.hasAttribute('data-fold');
+        });
+        document.querySelectorAll('#gChaps .g-more').forEach((m) => { m.hidden = !!cat; });
+        document.querySelectorAll('#gChaps .g-chap').forEach((sec) => {
+          sec.hidden = !sec.querySelector('.g-pl:not([hidden])');
+        });
+        /* the contents mirror the pick \u2014 counts follow, empty rows hide */
+        chapters.forEach((c) => {
+          const a = document.querySelector('#gTocRows a[href="#' + c.id + '"]');
+          if (!a) return;
+          const cn2 = cat ? c.ps.filter((p) => String(p.category || '').toLowerCase() === cat).length : c.ps.length;
+          a.hidden = !cn2;
+          const nEl = a.querySelector('.n');
+          if (nEl) nEl.textContent = cn2 + ' ' + (cat ? cat.toUpperCase() : 'PLACE' + (cn2 === 1 ? '' : 'S'));
+        });
+        try { window.pvTrack && window.pvTrack('share_cat', { t: token, cat: cat || 'all' }); } catch (_) {}
+      });
+    }
   }
   $('gColo').textContent = been
     ? 'Made from ' + been + ' real visit' + (been === 1 ? '' : 's') + ', stamped as they happened.'
@@ -413,7 +459,10 @@ function renderGift(data, token) {
   $('gChaps').addEventListener('click', (e) => {
     const more = e.target.closest('.g-more');
     if (more) {
-      more.parentElement.querySelectorAll('.g-pl[hidden]').forEach((el) => { el.hidden = false; });
+      more.parentElement.querySelectorAll('.g-pl[hidden]').forEach((el) => {
+        el.hidden = false;
+        el.removeAttribute('data-fold'); /* R35: an expanded chapter stays expanded under All */
+      });
       more.remove();
       return;
     }

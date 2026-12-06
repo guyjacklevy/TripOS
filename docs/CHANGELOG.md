@@ -3,6 +3,18 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 6 Dec 2026 — Round 35: the gift becomes a guide (the category rail)
+Guy's social-profile audit: a visitor can't USE a collection — no way
+to ask "where do I eat tonight". Now every gift page with 2+ real
+categories carries a sticky chip rail (All 50 · Food 21 · Nightlife
+16 · Cafe 3 …) built from that gift's own places. One tap filters
+every chapter; the "What's inside" contents mirror the pick (counts
+per area, empty areas hide); All restores the folded chapters
+exactly. Category-scoped links ("food only") carry no rail — they
+are one slice already. Plus one data-hygiene fix: the stray "Tel
+Aviv District" area (one place, Bugrashov Beach) normalized to
+Tel Aviv-Yafo in curated_places and places. New event: share_cat.
+
 ## 6 Dec 2026 — Round 34: the YOU doors join the one list language
 The YOU tab's doors — until now five separate caps-heavy cards —
 reuse the save sheet's list parts: grouped cards, icon tiles, a
