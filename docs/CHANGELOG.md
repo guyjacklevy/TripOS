@@ -3,6 +3,16 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 7 Dec 2026 — Round 47: pass it on — the chain's cheapest move
+A receiver's own honest gift is weeks away (they have to live places
+first) — but forwarding the ORIGINAL gift claims nothing and can chain
+today. The gift page gets "⤳ Know someone going? Pass this gift on"
+(native share sheet, else copy), and a held collection's action button
+becomes "⤳ Pass it on — <giver>'s link". The forwarded link is the
+original token with &f=1 marking the hop, so the giver's echo keeps
+counting and chains show honestly in the numbers. New events:
+gift_forward (from: gift/shelf), share_visit f:1.
+
 ## 7 Dec 2026 — Round 46: lived, mine, held — the shelf tells the truth
 Guy's ruling after his receiver test: keeping is not living. A received
 place now stays HELD — the shelf shows "<Giver>'s Bali — held for you"

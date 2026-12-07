@@ -2075,8 +2075,28 @@ function renderCollection(slug, keepScroll) {
   });
   /* R46: a HELD collection speaks in the giver's name, never "Your" */
   $('cvName').textContent = g.held ? g.title : 'Your ' + g.title;
-  $('cvGift').hidden = !!g.held; /* you can't gift what isn't yours yet */
-  $('cvGift').onclick = () => openComposer(slug === '—' ? false : slug);
+  $('cvGift').hidden = false;
+  if (g.held) {
+    /* R47: you can't gift what isn't yours — but you CAN pass the
+       original on, the giver's name intact */
+    $('cvGift').textContent = '⤳ Pass it on — ' + (g.giver || 'their') + '’s link';
+    $('cvGift').onclick = async () => {
+      const btn = $('cvGift');
+      const url = location.origin + '/s/?t=' + encodeURIComponent(g.token) + '&f=1';
+      const msg = 'Passing on ' + g.title + ' — ' + g.items.length +
+        ' place' + (g.items.length === 1 ? '' : 's') + ' ' + (g.giver || 'they') + ' vouches for. ' + url;
+      track('gift_forward', { t: g.token, from: 'shelf' });
+      if (navigator.share) { try { await navigator.share({ text: msg }); } catch (_) {} return; }
+      let ok = true;
+      try { await navigator.clipboard.writeText(msg); } catch (_) { ok = false; }
+      const was = btn.textContent;
+      btn.textContent = ok ? '✓ Copied — paste it anywhere' : '⚠ Copy blocked — open the gift to share it';
+      setTimeout(() => { btn.textContent = was; }, 2000);
+    };
+  } else {
+    $('cvGift').textContent = '⤴ Gift it — one link';
+    $('cvGift').onclick = () => openComposer(slug === '—' ? false : slug);
+  }
   const been = g.items.filter((r) => CTX.stampSet.has(String(r.curated_place_id))).length;
   const pubN = g.items.filter((r) => CTX.pubSet.has(String(r.curated_place_id))).length;
   /* R28: been-to places ARE in the collection now — one honest count.

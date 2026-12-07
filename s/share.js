@@ -712,7 +712,26 @@ function renderGift(data, token) {
 
   /* ROUND 11: the token rides along (a share slug, not PII) — it's what
      lets the SENDER hear the echo as counts, never as identities */
-  try { window.pvTrack && window.pvTrack('share_visit', { kind: 'list', t: token }); } catch (_) {}
+  /* R47: pass the gift on — the ORIGINAL link travels, the giver's name
+     intact; &f=1 marks the hop so chains show in the numbers */
+  const fwdBtn = $('gfFwd');
+  if (fwdBtn) {
+    const FWD_LABEL = fwdBtn.textContent;
+    fwdBtn.onclick = async () => {
+      const url = location.origin + location.pathname + '?t=' + encodeURIComponent(token) + '&f=1';
+      const destW = DEST ? DEST[0].toUpperCase() + DEST.slice(1) : 'favorite';
+      const msg = 'Passing on ' + name + '’s ' + destW + ' places — ' + n +
+        ' spot' + (n === 1 ? '' : 's') + ' ' + name + ' vouches for. ' + url;
+      try { window.pvTrack && window.pvTrack('gift_forward', { t: token, from: 'gift' }); } catch (_) {}
+      if (navigator.share) { try { await navigator.share({ text: msg }); } catch (_) {} return; }
+      let ok = true;
+      try { await navigator.clipboard.writeText(msg); } catch (_) { ok = false; }
+      fwdBtn.textContent = ok ? '✓ Copied — paste it anywhere' : '⚠ Copy blocked — copy the page link instead';
+      setTimeout(() => { fwdBtn.textContent = FWD_LABEL; }, 2000);
+    };
+  }
+  const FWD_IN = new URLSearchParams(location.search).get('f') === '1';
+  try { window.pvTrack && window.pvTrack('share_visit', FWD_IN ? { kind: 'list', t: token, f: 1 } : { kind: 'list', t: token }); } catch (_) {}
 
   $('shLoading').hidden = true;
   $('g16').hidden = false;

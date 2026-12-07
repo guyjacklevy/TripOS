@@ -29,6 +29,8 @@ Each step of the loop leaves one honest trace:
 | **TOOK** | They tapped "take all" | event `share_save_tap` (distinct browsers per token) |
 | **CLAIMED** | They signed up — the gift came with them | their profile carries `via_token` (which gift brought them) |
 | **TURNED** | The relay moved them: first own place (beat 1), gift door lit (beat 2), invited to send (beat 3) | events `receiver_turn` with the beat number |
+| **GRADUATED** | A held place became theirs — adopted by intent | event `place_adopt` (R46); graduation by check-in shows in the checkins themselves |
+| **FORWARDED** | They passed the ORIGINAL gift on (giver's name intact) | event `gift_forward` (`from`: gift/shelf); a hop's open is `share_visit` with `f:1` (R47) |
 | **CHAIN** | They sent a gift of their own | their `share_created` event carries `origin` — the token of the gift that brought them |
 
 **A chain is the whole point:** Guy → receiver → the receiver's receivers.

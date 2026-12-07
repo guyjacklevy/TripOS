@@ -223,6 +223,12 @@ a.gal .chev{flex:none;margin-left:auto;color:var(--gsoft);font-weight:800;font-s
 .g-colo{margin-top:56px;padding-top:24px;border-top:1px solid var(--gline);text-align:center}
 .g-colo p{margin:0;font-size:.84rem;color:var(--gdim)}
 .g-colo .g-own{margin-top:12px}
+.g-fwd{display:block;width:100%;max-width:430px;margin:0 auto 14px;min-height:48px;
+  padding:12px 18px;border-radius:14px;border:1.5px solid var(--gline);background:var(--gcard);
+  color:var(--gi);font-weight:800;font-size:.9rem;cursor:pointer;
+  font-family:'Nunito',system-ui,sans-serif;transition:transform .12s ease-out;
+  -webkit-tap-highlight-color:transparent}
+.g-fwd:active{transform:scale(.97)}
 .g-colo .g-own a{color:var(--ggreen);font-weight:800}
 
 #gKeepbar{position:fixed;left:0;right:0;bottom:0;z-index:40;
@@ -312,6 +318,9 @@ a.gal .chev{flex:none;margin-left:auto;color:var(--gsoft);font-weight:800;font-s
       <div id="gChaps"></div>
 
       <div class="g-colo">
+        <!-- R47: the chain's cheapest move — forward the ORIGINAL gift,
+             the giver's name intact, nothing claimed as the forwarder's -->
+        <button type="button" class="g-fwd" id="gfFwd">⤳ Know someone going? Pass this gift on</button>
         <p id="gColo"></p>
         <p class="g-own"><a href="/" id="gfOwn">…or start your own collection →</a></p>
       </div>
