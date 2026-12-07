@@ -451,6 +451,13 @@ a.svitem{text-decoration:none;color:var(--ink)}
       </div>
     </div>
 
+    <!-- R46: held gifts live HIGH on the shelf, under the giver's name -->
+    <section class="sec" id="recSec" hidden>
+      <h2>Given to you</h2>
+      <p class="cc" id="recCc">THEIR COLLECTIONS STAY THEIRS — TAKE WHAT YOU LOVE</p>
+      <div id="recRows"></div>
+    </section>
+
     <div class="grid" id="shelfGrid"></div>
 
     <div class="signin" id="signin" hidden>
@@ -496,11 +503,6 @@ a.svitem{text-decoration:none;color:var(--ink)}
       <button type="button" class="yout" id="yOut" hidden>sign out</button>
     </div>
 
-    <section class="sec" id="recSec" hidden>
-      <h2>Given to you</h2>
-      <p class="cc" id="recCc">THEIR COLLECTIONS STAY THEIRS — TAKE WHAT YOU LOVE</p>
-      <div id="recRows"></div>
-    </section>
   </div>
 </div>
 
@@ -539,6 +541,12 @@ a.svitem{text-decoration:none;color:var(--ink)}
       <i class="svic ic-ck">⤴</i>
       <span class="svtl"><b>On your public guide</b><span id="plPubSub"></span></span>
       <span class="tgl" id="plPubTg"></span>
+    </button>
+    <!-- R46: graduation by intent — shown only on a HELD place -->
+    <button type="button" class="svitem" id="plAdoptBtn" hidden>
+      <i class="svic ic-ck">⚑</i>
+      <span class="svtl"><b>Add to my places</b><span id="plAdoptSub"></span></span>
+      <span class="svchev">›</span>
     </button>
     <button type="button" class="svitem" id="plNoteBtn">
       <i class="svic ic-tp">✎</i>

@@ -3,6 +3,20 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 7 Dec 2026 — Round 46: lived, mine, held — the shelf tells the truth
+Guy's ruling after his receiver test: keeping is not living. A received
+place now stays HELD — the shelf shows "<Giver>'s Bali — held for you"
+as its own lane and collection (giver's name on the door, "NOT YOURS
+YET" on the header), and "Your <Destination>" holds only what you lived
+(check-ins) or chose (your saves + adopted places). Graduation is
+automatic by experience — check in at a held place and it enters your
+collection as lived — or by intent: every held place's sheet offers
+"Add to my places" (one tap, stamps adopted_at + makes it public like
+any own save; the giver stays on the row forever). Held places can't be
+published or gifted — the public toggle and bulk hide in held views, so
+a gift of yours can never resell someone else's taste as lived. New
+event: place_adopt. Migration: places.adopted_at.
+
 ## 7 Dec 2026 — Round 45: the receiver rules what they keep — and finds it after
 Guy walked the receiver journey end to end and it failed him four ways.
 All four fixed. (1) **Freedom on the gift:** every place row carries its

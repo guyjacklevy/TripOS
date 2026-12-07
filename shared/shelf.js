@@ -161,7 +161,7 @@ async function bootSigned(user) {
   const [plR, ckR, shR, ppR, rcR, pfR, trR] = await Promise.all([
     /* R38: notes ride along — they were written but never read back.
        R39: pub rides too — the owner's public/private word per place */
-    sb.from('places').select('id, curated_place_id, name, area, category, notes, pub, created_at, via_token, via_name')
+    sb.from('places').select('id, curated_place_id, name, area, category, notes, pub, created_at, via_token, via_name, adopted_at')
       .eq('user_id', user.id).order('created_at', { ascending: false }).limit(1000),
     sb.from('checkins').select('place_id, photo_path, created_at').eq('user_id', user.id)
       .order('created_at', { ascending: true }).limit(2000),
@@ -282,12 +282,13 @@ async function bootSigned(user) {
     if (!g.mem && MEM.has(String(r.curated_place_id))) g.mem = MEM.get(String(r.curated_place_id));
   };
   own.forEach(addTo);
-  /* ── R45 (Guy's receiver test): received places JOIN their destination's
-     collection. He claimed 116 places and the shelf had nowhere to show
-     them — only the gift lane, which sent him back out to /s/. A
-     collection is everywhere you've saved, been, or received-and-kept;
-     provenance stays on the row (via_name) and in the gold lane. ── */
-  received.forEach(addTo);
+  /* ── R46 (Guy's ruling): LIVED / MINE / HELD. A received place joins
+     Your <Dest> only once it has GRADUATED — you went there (check-in)
+     or you added it by intent (adopted_at). Everything else stays HELD
+     under the giver's name: trust in them, not yours yet. R45 merged
+     them all and broke authenticity; this is the honest split. ── */
+  const gradOf = (r) => beenSet.has(String(r.curated_place_id)) || !!r.adopted_at;
+  received.filter(gradOf).forEach(addTo);
   beenOnly.forEach(addTo);
   const sorted = [...groups.values()].sort((a, b) => b.latest - a.latest);
   const current = sorted[0] || null;
@@ -296,6 +297,34 @@ async function bootSigned(user) {
   CTX.dominant = biggest && biggest.key !== '—' ? biggest.key : null;
   CTX.destList = sorted.filter((g) => g.key !== '—').map((g) => ({ slug: g.key, title: g.title }));
   CTX.groups = groups; /* the collection view reads these (17.4) */
+  /* ── R46: the HELD lanes — one group per gift, keyed 'h/<token>', added
+     AFTER current/rest/destList so they never leak into Your shelf. ── */
+  let heldFirst = null;
+  {
+    const heldBy = new Map();
+    received.filter((r) => !gradOf(r)).forEach((r) => {
+      const k = 'h/' + String(r.via_token);
+      if (!heldBy.has(k)) heldBy.set(k, { key: k, held: true, token: String(r.via_token), giver: r.via_name || 'A friend', items: [], latest: 0, first: Infinity, photo_name: null });
+      const h = heldBy.get(k);
+      h.items.push(r);
+      const ts = new Date(r.created_at).getTime();
+      if (ts > h.latest) h.latest = ts;
+      if (ts < h.first) h.first = ts;
+      const c = cmap.get(String(r.curated_place_id));
+      if (!h.photo_name && c && c.photo_name) h.photo_name = c.photo_name;
+    });
+    [...heldBy.values()].sort((a, b) => b.latest - a.latest).forEach((h) => {
+      const tally = new Map();
+      h.items.forEach((r) => {
+        const c = cmap.get(String(r.curated_place_id));
+        if (c && c.destination) tally.set(c.destination, (tally.get(c.destination) || 0) + 1);
+      });
+      const top = [...tally.entries()].sort((a, b) => b[1] - a[1])[0];
+      h.title = String(h.giver) + '’s ' + (top ? cap(top[0]) : 'places');
+      groups.set(h.key, h);
+      if (!heldFirst) heldFirst = h.key;
+    });
+  }
   CTX.me = { firstName, slug, email: user.email || '', nPlaces: own.length, nColl: CTX.destList.length };
   CTX.tripNow = tripNow;
 
@@ -329,9 +358,41 @@ async function bootSigned(user) {
     },
     rest: rest.map((g) => ({ slug: g.key, title: g.title, items: g.items, label: monthLbl(g.first), photo_name: g.photo_name })),
     shares,
-    received: groupReceived(received),
+    received: [],
+    heldFirst,
     destinations: sorted.map((g) => g.title)
   });
+}
+/* ── R46: the held lanes paint from CTX.groups so an adoption can repaint
+   them live. Signed only — the anonymous shelf keeps its gift-page lanes. ── */
+function paintHeldLanes() {
+  if (!CTX || !CTX.groups) return;
+  const held = [...CTX.groups.values()].filter((g) => g.held && g.items.length)
+    .sort((a, b) => b.latest - a.latest);
+  const sec = $('recSec');
+  sec.querySelector('h2').textContent = 'Held for you';
+  $('recCc').textContent = 'THEIR TASTE, IN THEIR NAME — GO THERE, OR ADD ONE, AND IT JOINS YOURS';
+  $('recRows').innerHTML = held.map((g) =>
+    '<a class="lane" href="#c/' + encodeURIComponent(g.key) + '">' +
+      '<span class="rg"><i>' + esc((g.giver || 'F')[0].toUpperCase()) + '</i></span>' +
+      '<span class="n">' + esc(g.title) + '<span>' + g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') + ' HELD · OPEN →</span></span>' +
+      '<span class="chev">›</span></a>').join('');
+  sec.hidden = !held.length;
+}
+/* R46: a graduated place enters its destination group (created if new) */
+function graduateToDest(rec) {
+  const c = CTX.cmap.get(String(rec.curated_place_id));
+  const key = (c && c.destination) ? String(c.destination).toLowerCase() : '—';
+  let g = CTX.groups.get(key);
+  if (!g) {
+    g = { key, title: (c && c.destination) ? cap(c.destination) : 'More places', items: [], latest: 0, first: Infinity, photo_name: (c && c.photo_name) || null };
+    CTX.groups.set(key, g);
+    if (key !== '—') CTX.destList.push({ slug: key, title: g.title });
+  }
+  g.items.push(rec);
+  const ts = new Date(rec.created_at).getTime();
+  if (ts > g.latest) g.latest = ts;
+  if (ts < g.first) g.first = ts;
 }
 function groupReceived(recRows) {
   const by = new Map();
@@ -397,7 +458,8 @@ function render(m) {
      stuck in front of "116 saves" with nothing tappable. Signed → the
      current collection; anonymous → the in-browser list. The label says so. */
   const weekDoor = m.signed
-    ? (m.currentSlug ? '#c/' + m.currentSlug : null)
+    ? (m.currentSlug ? '#c/' + m.currentSlug
+      : (m.heldFirst ? '#c/' + encodeURIComponent(m.heldFirst) : null))
     : '#c/mine';
   if (weekDoor) {
     $('week').style.cursor = 'pointer';
@@ -466,8 +528,10 @@ function render(m) {
   /* sign-in door for the anonymous */
   $('signin').hidden = m.signed;
 
-  /* received lanes */
-  if (m.received.length) {
+  /* received lanes — R46: signed shelves get HELD collections (in-shelf,
+     the giver's name on the lane); the anonymous shelf keeps gift doors */
+  if (m.signed) paintHeldLanes();
+  else if (m.received.length) {
     $('recRows').innerHTML = m.received.map((g) =>
       '<a class="lane" href="/s/?t=' + encodeURIComponent(g.token) + '">' +
         '<span class="rg"><i>' + esc((g.name || 'F')[0].toUpperCase()) + '</i></span>' +
@@ -1918,6 +1982,45 @@ function openPlaceSheet(cpid, rid) {
     track('place_pub', { on: want, dest: c.destination ? String(c.destination).toLowerCase() : null });
     if (CV_SLUG != null) renderCollection(CV_SLUG, true);
   };
+  /* ── R46: graduation by intent. A HELD place (received, not lived, not
+     adopted) hides the public toggle — it isn't yours to publish — and
+     offers "Add to my places" instead. Adoption stamps adopted_at and
+     sets pub true (an adopted place is your taste, like any own save);
+     the giver's name stays on the row forever. ── */
+  const adoptBtn = $('plAdoptBtn');
+  const heldRow = !!(rec.via_token && !rec.adopted_at && !CTX.stampSet.has(id));
+  $('plPubBtn').hidden = heldRow;
+  adoptBtn.hidden = !heldRow;
+  if (heldRow) {
+    const destLbl = c.destination ? cap(String(c.destination).toLowerCase()) : 'places';
+    $('plAdoptSub').textContent = 'Into your ' + destLbl + ' — ' + String(rec.via_name || 'your friend') + ' stays on the row';
+    let adBusy = false;
+    adoptBtn.onclick = async () => {
+      if (adBusy) return;
+      adBusy = true;
+      const { error } = await sb.from('places')
+        .update({ adopted_at: new Date().toISOString(), pub: true }).eq('id', rec.id);
+      adBusy = false;
+      if (error) { $('plAdoptSub').textContent = '⚠ Didn’t stick — tap again.'; return; }
+      rec.adopted_at = new Date().toISOString();
+      rec.pub = true;
+      CTX.pubSet.add(id);
+      CTX.savedSet.add(id);
+      track('place_adopt', { dest: c.destination ? String(c.destination).toLowerCase() : null });
+      $('plAdoptSub').textContent = '✓ In your ' + destLbl;
+      const hg = CV_SLUG != null ? CTX.groups.get(CV_SLUG) : null;
+      if (hg && hg.held) hg.items = hg.items.filter((r) => r !== rec);
+      graduateToDest(rec);
+      paintHeldLanes();
+      setTimeout(() => {
+        if (hg && hg.held && !hg.items.length) {
+          CTX.groups.delete(CV_SLUG);
+          $('plSh').classList.remove('on');
+          location.hash = '';
+        } else if (CV_SLUG != null) renderCollection(CV_SLUG, true);
+      }, 700);
+    };
+  } else { adoptBtn.onclick = null; }
   const nw = $('plNoteW');
   nw.hidden = true;
   $('plNoteSub').textContent = plNoteSubTx(rec);
@@ -1970,17 +2073,21 @@ function renderCollection(slug, keepScroll) {
     const el = $(id);
     if (el && !el.hidden) { el.dataset.was = '1'; el.hidden = true; }
   });
-  $('cvName').textContent = 'Your ' + g.title;
-  $('cvGift').hidden = false;
+  /* R46: a HELD collection speaks in the giver's name, never "Your" */
+  $('cvName').textContent = g.held ? g.title : 'Your ' + g.title;
+  $('cvGift').hidden = !!g.held; /* you can't gift what isn't yours yet */
   $('cvGift').onclick = () => openComposer(slug === '—' ? false : slug);
   const been = g.items.filter((r) => CTX.stampSet.has(String(r.curated_place_id))).length;
   const pubN = g.items.filter((r) => CTX.pubSet.has(String(r.curated_place_id))).length;
   /* R28: been-to places ARE in the collection now — one honest count.
      R39: and the public/private split is always on the header. */
-  $('cvCt').textContent = g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') +
-    (been ? ' · ✓ BEEN TO ' + been : '') +
-    ' · ⤴ ' + pubN + ' PUBLIC' +
-    (g.items.length - pubN ? ' · ' + (g.items.length - pubN) + ' PRIVATE' : '');
+  $('cvCt').textContent = g.held
+    ? g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') +
+      ' · FROM ' + String(g.giver || 'A FRIEND').toUpperCase() + ' — NOT YOURS YET'
+    : g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') +
+      (been ? ' · ✓ BEEN TO ' + been : '') +
+      ' · ⤴ ' + pubN + ' PUBLIC' +
+      (g.items.length - pubN ? ' · ' + (g.items.length - pubN) + ' PRIVATE' : '');
 
   /* ── R39: the guide rail — the gift page's chips, now for the owner.
      Categories + a Public lens; a filter overrides the fold, All restores. */
@@ -1996,7 +2103,7 @@ function renderCollection(slug, keepScroll) {
      "make all the food public", on the Public lens it rests. The active
      filter survives a repaint (a toggle or a bulk never loses your place). */
   const bulkScope = () => {
-    if (CV_FILTER === 'pub') return { list: [], n: 0, cat: null };
+    if (g.held || CV_FILTER === 'pub') return { list: [], n: 0, cat: null }; /* R46: held places aren't yours to publish */
     const cat = CV_FILTER.indexOf('c:') === 0 ? CV_FILTER.slice(2) : null;
     const inSlice = g.items.filter((r) => !cat || String(r.category || '').toLowerCase() === cat);
     return { list: inSlice.filter((r) => !CTX.pubSet.has(String(r.curated_place_id))), n: inSlice.length, cat };
@@ -2025,7 +2132,7 @@ function renderCollection(slug, keepScroll) {
        category — it stands right after All, never off-screen at the end
        of the scroll */
     rail.innerHTML = '<button type="button" class="gcat on" data-f="">All<i>' + g.items.length + '</i></button>' +
-      '<button type="button" class="gcat" data-f="pub">⤴ Public<i>' + pubN + '</i></button>' +
+      (g.held ? '' : '<button type="button" class="gcat" data-f="pub">⤴ Public<i>' + pubN + '</i></button>') +
       rCats.map(([c, cn]) => '<button type="button" class="gcat" data-f="c:' + esc(c) + '">' +
         esc(c[0].toUpperCase() + c.slice(1)) + '<i>' + cn + '</i></button>').join('');
     rail.hidden = false;
@@ -2086,11 +2193,12 @@ function renderCollection(slug, keepScroll) {
             ' src="' + esc(mu || catSrc(r.category)) + '">' +
             '<span class="n">' + esc(r.name) +
               '<span>' + esc([String(r.category || '').toUpperCase(), mk[0],
-                /* R45: a received place names its giver on the row */
-                r.via_token ? 'FROM ' + String(r.via_name || 'A FRIEND').toUpperCase() : null
+                /* R45/46: a graduated place names its giver in YOUR view;
+                   inside a held view the whole room is the giver's */
+                (!g.held && r.via_token) ? 'FROM ' + String(r.via_name || 'A FRIEND').toUpperCase() : null
               ].filter(Boolean).join(' · ')) + '</span>' +
               (r.notes ? '<span class="cvq">“' + esc(r.notes) + '”</span>' : '') + '</span>' +
-            '<span class="pub ' + (isPub ? 'on' : 'off') + '">' + (isPub ? '⤴ PUBLIC' : 'PRIVATE') + '</span>' +
+            (g.held ? '' : '<span class="pub ' + (isPub ? 'on' : 'off') + '">' + (isPub ? '⤴ PUBLIC' : 'PRIVATE') + '</span>') +
             '<span class="chev">›</span></div>';
         }).join('') +
         (items.length > 6

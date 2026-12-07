@@ -11,14 +11,18 @@ shorten it.*
 1. A friend's WhatsApp message: one personal line + one link.
 2. Tap → the ceremony plays. No login, no install, no app store. Real
    places, real photos, the friend's marks (been / worth it / saved).
-3. "Keep all" — one tap, still no account.
+3. Keep freely (Round 45): all, a category slice, or place by place (⚑
+   on every row) — one tap each, still no account.
 4. **The claim, right there (Round 44):** the keep bar flips to
-   "✓ KEPT — IN THIS BROWSER ONLY · Make them yours — Google". One tap →
-   Google → lands on /app/ signed, the buffer claimed into the account,
-   the gift in its giver's gold lane. A quiet "see them on your shelf →"
-   keeps the old anonymous door.
-5. ⚑ any place to make it theirs ("Yours begins") … → the relay carries
-   them toward their own first gift.
+   "✓ KEPT — IN THIS BROWSER ONLY · Make them yours — Google" (amber).
+   One tap → Google → lands on /app/ signed, the buffer claimed.
+5. **The held shelf (Round 46 — LIVED / MINE / HELD):** kept places land
+   as "<Giver>'s Bali — held for you", the giver's name on the lane.
+   "Your Bali" holds only what's lived or chosen. Graduation: check in
+   at a held place (experience) or tap "Add to my places" in its sheet
+   (intent, adopted_at + public like any own save; the giver stays on
+   the row). Held places can't be published or gifted — authenticity is
+   structural, not a policy.
 
 **First value:** the answer to "where should I go?" from someone they
 trust, beautiful, in **~10 seconds, zero commitment**. This is the best
