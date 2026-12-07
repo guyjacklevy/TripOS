@@ -3,6 +3,16 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 7 Dec 2026 — Round 48: the momentum lane earns its slot
+Guy's two notes on "saved this week". (1) Honest taps: a place row in
+the lane now opens THAT place's sheet (chevron says so); only the
+header line opens the full collection. (2) Relevancy: the lane shows
+only while something is actually moving — saves in the last 7 days —
+or as the first-save invitation on an empty shelf. A stale lane steps
+aside and the shelf opens on what's constant: your collections and the
+held gifts. Anonymous shelves keep the whole-lane door (no place sheet
+without an account). Adoption now also works from a week-row's sheet.
+
 ## 7 Dec 2026 — Round 47: pass it on — the chain's cheapest move
 A receiver's own honest gift is weeks away (they have to live places
 first) — but forwarding the ORIGINAL gift claims nothing and can chain

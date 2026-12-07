@@ -119,9 +119,16 @@ function weekRow(it) {
     : (it.category && CAT_FILE[it.category]
       ? '<img alt="" src="' + esc(catSrc(it.category)) + '">'
       : '<span class="wph">' + esc((it.name || '·')[0].toUpperCase()) + '</span>');
-  return '<div class="wsave">' + img +
+  /* R48: a signed row is a DOOR to its own place sheet (chev says so);
+     anonymous rows stay inert inside the lane-level door */
+  const door = it.cpid
+    ? ' role="button" tabindex="0" data-cpid="' + esc(String(it.cpid)) + '"' +
+      (it.rid ? ' data-rid="' + esc(String(it.rid)) + '"' : '')
+    : '';
+  return '<div class="wsave"' + door + '>' + img +
     '<span class="n">' + esc(it.name) + '<span>' + esc(it.sub) + '</span></span>' +
-    '<span class="ago">' + esc(it.when) + '</span></div>';
+    '<span class="ago">' + esc(it.when) + '</span>' +
+    (it.cpid ? '<span class="chev">›</span>' : '') + '</div>';
 }
 const slugOf = (key) => encodeURIComponent(key === '—' ? 'more' : key);
 const keyOf = (slug) => { const d = decodeURIComponent(slug); return d === 'more' ? '—' : d; };
@@ -335,6 +342,7 @@ async function bootSigned(user) {
     week: [...rows].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 3).map((r) => {
       const c = cmap.get(String(r.curated_place_id));
       return {
+        cpid: r.curated_place_id, rid: r.id, /* R48: the row's own door */
         name: r.name, category: r.category, photo_name: c && c.photo_name,
         mem: MEM.get(String(r.curated_place_id)) || null,
         when: ago(new Date(r.created_at).getTime()),
@@ -452,19 +460,37 @@ function render(m) {
     };
   }
 
-  /* the living lane — anonymous rows open the full in-browser list (17.10) */
-  $('week').hidden = false;
-  /* R45 (Guy's receiver test): the lane is a door for EVERYONE — he sat
-     stuck in front of "116 saves" with nothing tappable. Signed → the
-     current collection; anonymous → the in-browser list. The label says so. */
+  /* ── R48 (Guy's ruling): the momentum lane EARNS its slot. It shows only
+     while something is actually moving — saves in the last 7 days — or as
+     the first-save invitation on an empty shelf. A stale lane steps aside
+     and the shelf opens on what's constant: collections and held gifts.
+     And the taps are honest: a place row opens THAT place's sheet; only
+     the header opens the full list. ── */
+  const hasAnything = !!(m.current || (m.rest && m.rest.length) || m.week.length);
+  const momentum = !m.signed || m.weekN > 0 || !hasAnything;
+  $('week').hidden = !momentum;
   const weekDoor = m.signed
     ? (m.currentSlug ? '#c/' + m.currentSlug
       : (m.heldFirst ? '#c/' + encodeURIComponent(m.heldFirst) : null))
     : '#c/mine';
+  const weekHead = $('week').querySelector('.t');
   if (weekDoor) {
-    $('week').style.cursor = 'pointer';
-    $('week').onclick = () => { location.hash = weekDoor; };
-  } else { $('week').style.cursor = ''; $('week').onclick = null; }
+    weekHead.style.cursor = 'pointer';
+    weekHead.onclick = () => { location.hash = weekDoor; };
+    /* anonymous rows keep the whole-lane door (no place sheet without an
+       account's context); signed rows own their taps below */
+    $('week').onclick = m.signed ? null : () => { location.hash = weekDoor; };
+    $('week').style.cursor = m.signed ? '' : 'pointer';
+  } else {
+    weekHead.style.cursor = ''; weekHead.onclick = null;
+    $('week').style.cursor = ''; $('week').onclick = null;
+  }
+  $('weekRows').onclick = (e) => {
+    const row = e.target.closest('.wsave[data-cpid]');
+    if (!row || !CTX) return;
+    e.stopPropagation();
+    openPlaceSheet(row.getAttribute('data-cpid'), row.getAttribute('data-rid'));
+  };
   const doorCue = weekDoor ? ' · OPEN →' : '';
   if (m.week.length) {
     $('weekInv').hidden = true;
@@ -2008,15 +2034,19 @@ function openPlaceSheet(cpid, rid) {
       CTX.savedSet.add(id);
       track('place_adopt', { dest: c.destination ? String(c.destination).toLowerCase() : null });
       $('plAdoptSub').textContent = '✓ In your ' + destLbl;
-      const hg = CV_SLUG != null ? CTX.groups.get(CV_SLUG) : null;
-      if (hg && hg.held) hg.items = hg.items.filter((r) => r !== rec);
+      /* R48: the sheet can open from the week lane too — find the held
+         group by the row itself, not by the open view */
+      const hg = [...CTX.groups.values()].find((x) => x.held && x.items.indexOf(rec) !== -1) || null;
+      if (hg) hg.items = hg.items.filter((r) => r !== rec);
       graduateToDest(rec);
       paintHeldLanes();
       setTimeout(() => {
-        if (hg && hg.held && !hg.items.length) {
-          CTX.groups.delete(CV_SLUG);
-          $('plSh').classList.remove('on');
-          location.hash = '';
+        if (hg && !hg.items.length) {
+          CTX.groups.delete(hg.key);
+          if (CV_SLUG === hg.key) {
+            $('plSh').classList.remove('on');
+            location.hash = '';
+          }
         } else if (CV_SLUG != null) renderCollection(CV_SLUG, true);
       }, 700);
     };
