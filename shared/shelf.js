@@ -245,9 +245,12 @@ async function bootSigned(user) {
      a been-only place quietly gets its row on the first note. ── */
   const ckLatest = new Map();
   cks.forEach((r) => { if (r.place_id) ckLatest.set(String(r.place_id), r.created_at); });
+  /* R45 (Guy's receiver test): a claimed gift place has a places row too —
+     been-only means no row of EITHER kind, not just no own-save */
+  const rowSet = new Set(rows.filter((r) => r.curated_place_id).map((r) => String(r.curated_place_id)));
   const beenOnly = [];
   beenSet.forEach((id) => {
-    if (savedSet.has(id)) return;
+    if (rowSet.has(id)) return;
     const c = cmap.get(id);
     if (!c) return;
     beenOnly.push({
@@ -279,6 +282,12 @@ async function bootSigned(user) {
     if (!g.mem && MEM.has(String(r.curated_place_id))) g.mem = MEM.get(String(r.curated_place_id));
   };
   own.forEach(addTo);
+  /* ── R45 (Guy's receiver test): received places JOIN their destination's
+     collection. He claimed 116 places and the shelf had nowhere to show
+     them — only the gift lane, which sent him back out to /s/. A
+     collection is everywhere you've saved, been, or received-and-kept;
+     provenance stays on the row (via_name) and in the gold lane. ── */
+  received.forEach(addTo);
   beenOnly.forEach(addTo);
   const sorted = [...groups.values()].sort((a, b) => b.latest - a.latest);
   const current = sorted[0] || null;
@@ -384,16 +393,23 @@ function render(m) {
 
   /* the living lane — anonymous rows open the full in-browser list (17.10) */
   $('week').hidden = false;
-  if (!m.signed) {
+  /* R45 (Guy's receiver test): the lane is a door for EVERYONE — he sat
+     stuck in front of "116 saves" with nothing tappable. Signed → the
+     current collection; anonymous → the in-browser list. The label says so. */
+  const weekDoor = m.signed
+    ? (m.currentSlug ? '#c/' + m.currentSlug : null)
+    : '#c/mine';
+  if (weekDoor) {
     $('week').style.cursor = 'pointer';
-    $('week').onclick = () => { location.hash = '#c/mine'; };
+    $('week').onclick = () => { location.hash = weekDoor; };
   } else { $('week').style.cursor = ''; $('week').onclick = null; }
+  const doorCue = weekDoor ? ' · OPEN →' : '';
   if (m.week.length) {
     $('weekInv').hidden = true;
     $('weekRows').innerHTML = m.week.map(weekRow).join('');
-    $('weekN').textContent = !m.signed
+    $('weekN').textContent = (!m.signed
       ? m.weekN + ' SAVE' + (m.weekN === 1 ? '' : 'S') + ' IN THIS BROWSER'
-      : (m.weekN ? m.weekN + ' SAVE' + (m.weekN === 1 ? '' : 'S') + ' THIS WEEK' : 'LATEST');
+      : (m.weekN ? m.weekN + ' SAVE' + (m.weekN === 1 ? '' : 'S') + ' THIS WEEK' : 'LATEST')) + doorCue;
   } else {
     $('weekN').textContent = '';
     $('weekInv').hidden = false;
@@ -2069,7 +2085,10 @@ function renderCollection(slug, keepScroll) {
             (r.id ? ' data-rid="' + esc(String(r.id)) + '"' : '') + '><img alt="" loading="lazy"' + pn +
             ' src="' + esc(mu || catSrc(r.category)) + '">' +
             '<span class="n">' + esc(r.name) +
-              '<span>' + esc([String(r.category || '').toUpperCase(), mk[0]].filter(Boolean).join(' · ')) + '</span>' +
+              '<span>' + esc([String(r.category || '').toUpperCase(), mk[0],
+                /* R45: a received place names its giver on the row */
+                r.via_token ? 'FROM ' + String(r.via_name || 'A FRIEND').toUpperCase() : null
+              ].filter(Boolean).join(' · ')) + '</span>' +
               (r.notes ? '<span class="cvq">“' + esc(r.notes) + '”</span>' : '') + '</span>' +
             '<span class="pub ' + (isPub ? 'on' : 'off') + '">' + (isPub ? '⤴ PUBLIC' : 'PRIVATE') + '</span>' +
             '<span class="chev">›</span></div>';

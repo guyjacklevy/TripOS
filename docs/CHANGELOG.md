@@ -3,6 +3,22 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 7 Dec 2026 — Round 45: the receiver rules what they keep — and finds it after
+Guy walked the receiver journey end to end and it failed him four ways.
+All four fixed. (1) **Freedom on the gift:** every place row carries its
+own ⚑ (tap keeps or unkeeps that one), and the keep bar follows the
+category rail — filter Food and it reads "Keep food · 43", keep some and
+it offers "Keep the other 72". (2) **The claim asks to be tapped:**
+"Make them yours — Google" is now amber, not another black pill.
+(3) **Claimed places have a home:** received-and-kept places JOIN their
+destination's collection on the shelf (they were excluded — a receiver's
+116 claimed places were findable only by going back out to the gift
+page). Each row names its giver ("FROM GUY"). The saves lane on top is
+now a door for everyone — "116 SAVES THIS WEEK · OPEN →" opens the
+collection. (4) The "saved but vanished" mystery: re-saving a place you
+already own was silently skipped AND invisible; with received places in
+collections it is simply visible where you expect it.
+
 ## 7 Dec 2026 — Round 44 hotfix: minting a link works again
 Round 39 retired keepers/all and began writing scope='pub' on new gift
 links — but the database CHECK still only allowed the old values, so

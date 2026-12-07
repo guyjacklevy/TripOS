@@ -354,6 +354,11 @@ function renderGift(data, token) {
     $('gToc').hidden = false;
   }
   const MARKC = { been: ['\u2713 BEEN', ''], worth: ['\u2665 WORTH IT', ' w'], saved: ['\u2691 SAVED', ' s'] };
+  /* R45: the rail's active category and the keep bar's repaint hook \u2014
+     set below, read by the bar, the rail, the row flags and the sheet */
+  let GIFT_CAT = null;
+  let GIFT_BAR = null;
+  const KEPT0 = anonMap();
   $('gChaps').innerHTML = chapters.map((c) => {
     const cb = c.ps.filter((p) => p.mark === 'been').length;
     return '<section class="g-chap" id="' + c.id + '">' +
@@ -381,7 +386,11 @@ function renderGift(data, token) {
               .filter(Boolean).join(' \u00b7 ').toUpperCase()) + '</span>' +
             /* Round 26: the sender's own line, in their voice */
             (p.note ? '<span class="gq">\u201c' + esc(p.note) + '\u201d</span>' : '') + '</span>' +
-          '<span class="mk' + mc + '">' + mk + '</span><span class="chev">\u203a</span></div>';
+          '<span class="mk' + mc + '">' + mk + '</span>' +
+          /* R45: every row keeps itself \u2014 the receiver picks freely */
+          '<button type="button" class="gkp' + (KEPT0.has(String(p.id)) ? ' on' : '') +
+            '" data-kp="' + esc(String(p.id)) + '" aria-label="keep ' + esc(p.name) + '">\u2691</button>' +
+          '<span class="chev">\u203a</span></div>';
       }).join('') +
       (c.ps.length > 4
         ? '<button type="button" class="g-more">Show ' + (c.ps.length - 3) + ' more in ' + esc(c.title) + ' \u2193</button>'
@@ -437,6 +446,8 @@ function renderGift(data, token) {
         const b = e.target.closest('.gcat');
         if (!b) return;
         const cat = b.getAttribute('data-cat') || null;
+        GIFT_CAT = cat; /* R45: the keep bar follows the lens */
+        if (GIFT_BAR) GIFT_BAR();
         rail.querySelectorAll('.gcat').forEach((x) => x.classList.toggle('on', x === b));
         /* rows: a filter overrides the fold; All restores it */
         document.querySelectorAll('#gChaps .g-pl').forEach((row) => {
@@ -547,6 +558,9 @@ function renderGift(data, token) {
         seed(p.name);
         try { window.pvTrack && window.pvTrack('share_save_tap', { kind: 'list', n: 1, t: token, one: p.name }); } catch (_) {}
         done1();
+        const f = document.querySelector('.gkp[data-kp="' + String(p.id) + '"]');
+        if (f) f.classList.add('on');
+        if (GIFT_BAR) GIFT_BAR();
       };
     }
     $('gShAll').textContent = 'Keep all ' + n + ' instead \u2192';
@@ -557,7 +571,21 @@ function renderGift(data, token) {
   sheetW.addEventListener('click', (e) => { if (e.target === sheetW) closeSheet(); });
   $('gShX').onclick = closeSheet;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
-  $('gShAll').onclick = () => { $('gfSaveAll').click(); closeSheet(); };
+  /* R45: "keep all" from the sheet means ALL, whatever lens the rail holds */
+  $('gShAll').onclick = () => {
+    const have = anonMap();
+    places.forEach((p) => {
+      if (!have.has(String(p.id))) anonToggle({
+        id: p.id, name: p.name, area: p.area, category: p.category,
+        via: { t: token, name: name }
+      });
+    });
+    seed(null);
+    try { window.pvTrack && window.pvTrack('share_save_tap', { kind: 'list', n: n, t: token, cat: 'all' }); } catch (_) {}
+    document.querySelectorAll('#gChaps .gkp').forEach((x) => x.classList.add('on'));
+    if (GIFT_BAR) GIFT_BAR();
+    closeSheet();
+  };
   $('gShOwn').addEventListener('click', () => seed(null));
   $('gChaps').addEventListener('click', (e) => {
     const more = e.target.closest('.g-more');
@@ -567,6 +595,24 @@ function renderGift(data, token) {
         el.removeAttribute('data-fold'); /* R35: an expanded chapter stays expanded under All */
       });
       more.remove();
+      return;
+    }
+    /* R45: the row's own ⚑ keeps (or unkeeps) that one place in place */
+    const kp = e.target.closest('.gkp');
+    if (kp) {
+      const krow = kp.closest('.g-pl');
+      const p = krow && byId.get(krow.getAttribute('data-id'));
+      if (p) {
+        anonToggle({ id: p.id, name: p.name, area: p.area, category: p.category,
+          via: { t: token, name: name } });
+        const on = anonMap().has(String(p.id));
+        kp.classList.toggle('on', on);
+        if (on) {
+          seed(p.name);
+          try { window.pvTrack && window.pvTrack('share_save_tap', { kind: 'list', n: 1, t: token, one: p.name }); } catch (_) {}
+        }
+        if (GIFT_BAR) GIFT_BAR();
+      }
       return;
     }
     const row = e.target.closest('.g-pl');
@@ -599,11 +645,11 @@ function renderGift(data, token) {
   /* the door: every place lands in the anonymous buffer — the same buffer
      the public shelf fills, claimed on the first signed-in open */
   const btn = $('gfSaveAll');
-  const already = places.length && places.every((p) => anonMap().has(String(p.id)));
-  /* ROUND 44: the claim happens HERE, at the keep moment. The funnel showed
-     13 of 18 takers never reached the shelf \u2014 the shelf can't do the asking.
-     One tap: Google sign-in straight from the gift, landing on /app/ where
-     claimAnon carries every kept place into the new account. */
+  /* \u2500\u2500 ROUND 45 (Guy's receiver test): freedom over what you keep. The bar
+     follows the rail \u2014 All keeps everything, a category keeps that slice,
+     every row carries its own \u2691. Once what you're looking at is kept, the
+     bar turns amber: the one-tap Google claim (R44), now impossible to
+     read as "just another black button". \u2500\u2500 */
   const claim = () => {
     seed(null);
     try { localStorage.setItem('pv_signin_via', 'gift:' + Date.now()); } catch (_) {}
@@ -611,36 +657,58 @@ function renderGift(data, token) {
     location.href = cfg.url + '/auth/v1/authorize?provider=google&redirect_to=' +
       encodeURIComponent(location.origin + '/app/');
   };
+  const giftVia = { t: token, name: name }; /* ROUND 12: the gift stays the giver's until promoted */
+  const slice = () => GIFT_CAT
+    ? places.filter((p) => String(p.category || '').toLowerCase() === GIFT_CAT) : places;
+  const unkept = () => { const have = anonMap(); return slice().filter((p) => !have.has(String(p.id))); };
+  const keptN = () => { const have = anonMap(); return places.filter((p) => have.has(String(p.id))).length; };
+  const barFr = () => document.querySelector('#gKeepbar .g-fr');
+  const shelfLine = (pre) =>
+    pre + '<br><a href="/app/" class="gfShelf">SEE THEM ON YOUR SHELF \u2192</a>';
+  const wireShelf = () => {
+    const sh = document.querySelector('#gKeepbar .gfShelf');
+    if (sh) sh.addEventListener('click', () => seed(null));
+  };
   const claimState = () => {
     btn.classList.remove('done');
+    btn.classList.add('claim');
     btn.textContent = 'Make them yours \u2014 Google';
     btn.onclick = claim;
-    const fr = document.querySelector('#gKeepbar .g-fr');
-    if (fr) {
-      fr.innerHTML = '\u2713 KEPT \u2014 IN THIS BROWSER ONLY<br><a href="/app/" id="gfShelf">SEE THEM ON YOUR SHELF \u2192</a>';
-      const sh = $('gfShelf');
-      if (sh) sh.addEventListener('click', () => seed(null));
-    }
+    const f = barFr();
+    if (f) { f.innerHTML = shelfLine('\u2713 ' + keptN() + ' KEPT \u2014 IN THIS BROWSER ONLY'); wireShelf(); }
   };
-  if (already) claimState();
-  else {
-    btn.textContent = 'Keep all ' + n + ' \u2014 free';
+  const keepState = () => {
+    const u = unkept();
+    const k = keptN();
+    btn.classList.remove('done', 'claim');
+    btn.textContent = GIFT_CAT
+      ? 'Keep ' + GIFT_CAT + ' \u00b7 ' + u.length + (k ? ' more' : '') + ' \u2014 free'
+      : (k ? 'Keep the other ' + u.length + ' \u2014 free' : 'Keep all ' + u.length + ' \u2014 free');
     btn.onclick = () => {
-      const have = anonMap();
-      places.forEach((p) => {
-        if (!have.has(String(p.id))) anonToggle({
-          id: p.id, name: p.name, area: p.area, category: p.category,
-          via: { t: token, name: name } /* ROUND 12: the gift stays the giver's until promoted */
-        });
-      });
+      u.forEach((p) => anonToggle({
+        id: p.id, name: p.name, area: p.area, category: p.category, via: giftVia
+      }));
       seed(null);
-      try { window.pvTrack && window.pvTrack('share_save_tap', { kind: 'list', n: n, t: token }); } catch (_) {}
-      /* instant \u2713 first, then the bar turns into the claim (feedback rule) */
+      try { window.pvTrack && window.pvTrack('share_save_tap', { kind: 'list', n: u.length, t: token, cat: GIFT_CAT || 'all' }); } catch (_) {}
+      document.querySelectorAll('#gChaps .gkp').forEach((x) => {
+        if (u.some((p) => String(p.id) === x.getAttribute('data-kp'))) x.classList.add('on');
+      });
+      /* instant \u2713 first, then the bar moves on (feedback rule) */
       btn.classList.add('done');
       btn.textContent = '\u2713 Kept';
-      setTimeout(claimState, 900);
+      setTimeout(paintBar, 900);
     };
-  }
+    const f = barFr();
+    if (f) {
+      f.innerHTML = k
+        ? shelfLine('\u2713 ' + k + ' KEPT \u00b7 FREE \u00b7 NO PASSWORD')
+        : 'FREE \u00b7 NO PASSWORD, EVER<br>ON YOUR LIST WHEN YOU OPEN PREVOYA';
+      wireShelf();
+    }
+  };
+  const paintBar = () => { if (unkept().length) keepState(); else claimState(); };
+  GIFT_BAR = paintBar;
+  paintBar();
 
   /* ROUND 11: the token rides along (a share slug, not PII) — it's what
      lets the SENDER hear the echo as counts, never as identities */
