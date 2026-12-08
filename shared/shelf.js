@@ -339,7 +339,11 @@ async function bootSigned(user) {
     signed: true,
     avatar: (user.email || '·')[0].toUpperCase(),
     slug,
-    week: [...rows].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 3).map((r) => {
+    /* R49 (Guy): the momentum lane counts PURE saves only — your own
+       intent (own saves + adopted). Held places are the giver's until
+       graduated; they live in the held lanes, not in "this week". */
+    week: rows.filter((r) => !r.via_token || r.adopted_at)
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 3).map((r) => {
       const c = cmap.get(String(r.curated_place_id));
       return {
         cpid: r.curated_place_id, rid: r.id, /* R48: the row's own door */
@@ -350,7 +354,8 @@ async function bootSigned(user) {
           : '→ YOUR ' + ((c && c.destination) ? String(c.destination).toUpperCase() : 'PLACES'))
       };
     }),
-    weekN: rows.filter((r) => Date.now() - new Date(r.created_at).getTime() < 7 * 864e5).length,
+    weekN: rows.filter((r) => (!r.via_token || r.adopted_at) &&
+      Date.now() - new Date(r.created_at).getTime() < 7 * 864e5).length,
     currentSlug: current && current.key !== '—' ? current.key : null,
     current: current && {
       title: 'Your ' + current.title,
@@ -373,6 +378,33 @@ async function bootSigned(user) {
 }
 /* ── R46: the held lanes paint from CTX.groups so an adoption can repaint
    them live. Signed only — the anonymous shelf keeps its gift-page lanes. ── */
+const HELD_OPEN = new Set(); /* R49: which held lanes are unfolded */
+function heldXHTML(g) {
+  const byArea = new Map();
+  g.items.forEach((r) => {
+    const a = String(r.area || '').trim() || 'Around';
+    if (!byArea.has(a)) byArea.set(a, []);
+    byArea.get(a).push(r);
+  });
+  return '<button type="button" class="cvmore heldfwd" data-ht="' + esc(g.token) + '">⤳ Pass it on — ' + esc(g.giver || 'their') + '’s link</button>' +
+    [...byArea.entries()].sort((a, b) => b[1].length - a[1].length).map(([area, items]) =>
+      '<section class="cvarea"><h3>' + esc(area) + '</h3>' +
+      '<p class="cc">' + items.length + ' PLACE' + (items.length === 1 ? '' : 'S') + '</p>' +
+      items.map((r, i) => {
+        const id = String(r.curated_place_id);
+        const c = CTX.cmap.get(id);
+        const pn = (c && c.photo_name) ? ' data-pn="' + esc(c.photo_name) + '"' : '';
+        const fold = items.length > 4 && i >= 3 ? ' hidden data-hfold="1"' : '';
+        return '<div class="cvpl"' + fold + ' data-cpid="' + esc(id) + '" data-rid="' + esc(String(r.id)) + '">' +
+          '<img alt="" loading="lazy"' + pn + ' src="' + esc(catSrc(r.category)) + '">' +
+          '<span class="n">' + esc(r.name) +
+            '<span>' + esc([String(r.category || '').toUpperCase(), String(r.area || '').toUpperCase()].filter(Boolean).join(' · ')) + '</span>' +
+            (r.notes ? '<span class="cvq">“' + esc(r.notes) + '”</span>' : '') + '</span>' +
+          '<span class="chev">›</span></div>';
+      }).join('') +
+      (items.length > 4 ? '<button type="button" class="cvmore heldmore">Show ' + (items.length - 3) + ' more in ' + esc(area) + ' ↓</button>' : '') +
+      '</section>').join('');
+}
 function paintHeldLanes() {
   if (!CTX || !CTX.groups) return;
   const held = [...CTX.groups.values()].filter((g) => g.held && g.items.length)
@@ -380,13 +412,66 @@ function paintHeldLanes() {
   const sec = $('recSec');
   sec.querySelector('h2').textContent = 'Held for you';
   $('recCc').textContent = 'THEIR TASTE, IN THEIR NAME — GO THERE, OR ADD ONE, AND IT JOINS YOURS';
-  $('recRows').innerHTML = held.map((g) =>
-    '<a class="lane" href="#c/' + encodeURIComponent(g.key) + '">' +
-      '<span class="rg"><i>' + esc((g.giver || 'F')[0].toUpperCase()) + '</i></span>' +
-      '<span class="n">' + esc(g.title) + '<span>' + g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') + ' HELD · OPEN →</span></span>' +
-      '<span class="chev">›</span></a>').join('');
+  /* R49 (Guy): the lane unfolds IN PLACE — no page jump, no back button */
+  $('recRows').innerHTML = held.map((g) => {
+    const open = HELD_OPEN.has(g.key);
+    return '<div class="heldw">' +
+      '<button type="button" class="lane" data-htg="' + esc(g.key) + '">' +
+        '<span class="rg"><i>' + esc((g.giver || 'F')[0].toUpperCase()) + '</i></span>' +
+        '<span class="n">' + esc(g.title) + '<span>' + g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') + ' HELD · TAP TO ' + (open ? 'CLOSE' : 'OPEN') + '</span></span>' +
+        '<span class="chev hx">' + (open ? '⌄' : '›') + '</span></button>' +
+      '<div class="heldx"' + (open ? '' : ' hidden') + '>' + (open ? heldXHTML(g) : '') + '</div></div>';
+  }).join('');
   sec.hidden = !held.length;
+  resolveHeldPhotos();
 }
+function resolveHeldPhotos() {
+  const names = [...document.querySelectorAll('#recRows img[data-pn]')]
+    .map((i) => i.getAttribute('data-pn')).filter(Boolean);
+  if (names.length) resolvePhotos(names.slice(0, 16)).then(applyPhotos);
+}
+/* the held section's one delegate: unfold lanes, unfold areas, open
+   place sheets, pass the gift on */
+$('recRows').addEventListener('click', async (e) => {
+  const fwd = e.target.closest('.heldfwd');
+  if (fwd) {
+    const tok = fwd.getAttribute('data-ht');
+    const g = [...CTX.groups.values()].find((x) => x.held && x.token === tok);
+    if (!g) return;
+    const url = location.origin + '/s/?t=' + encodeURIComponent(tok) + '&f=1';
+    const msg = 'Passing on ' + g.title + ' — ' + g.items.length + ' place' + (g.items.length === 1 ? '' : 's') + ' ' + (g.giver || 'they') + ' vouches for. ' + url;
+    track('gift_forward', { t: tok, from: 'shelf' });
+    if (navigator.share) { try { await navigator.share({ text: msg }); } catch (_) {} return; }
+    let ok = true;
+    try { await navigator.clipboard.writeText(msg); } catch (_) { ok = false; }
+    const was = fwd.textContent;
+    fwd.textContent = ok ? '✓ Copied — paste it anywhere' : '⚠ Copy blocked';
+    setTimeout(() => { fwd.textContent = was; }, 2000);
+    return;
+  }
+  const more = e.target.closest('.heldmore');
+  if (more) {
+    more.parentElement.querySelectorAll('.cvpl[data-hfold]').forEach((el) => {
+      el.hidden = false;
+      el.removeAttribute('data-hfold');
+    });
+    more.remove();
+    resolveHeldPhotos();
+    return;
+  }
+  const row = e.target.closest('.cvpl[data-cpid]');
+  if (row) {
+    openPlaceSheet(row.getAttribute('data-cpid'), row.getAttribute('data-rid'));
+    return;
+  }
+  const tg = e.target.closest('.lane[data-htg]');
+  if (tg) {
+    const key = tg.getAttribute('data-htg');
+    if (HELD_OPEN.has(key)) HELD_OPEN.delete(key); else HELD_OPEN.add(key);
+    track('held_toggle', { open: HELD_OPEN.has(key) });
+    paintHeldLanes();
+  }
+});
 /* R46: a graduated place enters its destination group (created if new) */
 function graduateToDest(rec) {
   const c = CTX.cmap.get(String(rec.curated_place_id));
@@ -466,7 +551,7 @@ function render(m) {
      and the shelf opens on what's constant: collections and held gifts.
      And the taps are honest: a place row opens THAT place's sheet; only
      the header opens the full list. ── */
-  const hasAnything = !!(m.current || (m.rest && m.rest.length) || m.week.length);
+  const hasAnything = !!(m.current || (m.rest && m.rest.length) || m.week.length || m.heldFirst);
   const momentum = !m.signed || m.weekN > 0 || !hasAnything;
   $('week').hidden = !momentum;
   const weekDoor = m.signed
@@ -554,6 +639,8 @@ function render(m) {
   /* sign-in door for the anonymous */
   $('signin').hidden = m.signed;
 
+  /* R49: the home-screen nudge rides the signed shelf */
+  if (m.signed) paintA2HS(); else $('a2hs').hidden = true;
   /* received lanes — R46: signed shelves get HELD collections (in-shelf,
      the giver's name on the lane); the anonymous shelf keeps gift doors */
   if (m.signed) paintHeldLanes();
@@ -1879,7 +1966,46 @@ $('auCodeForm').addEventListener('submit', async (e) => {
    Your places of one destination, grouped by area with their marks,
    the collection's own gift door on top. Hash-routed (#c/<slug>) so
    back works and a save re-boot keeps the open view. ── */
-const SHELF_SECTIONS = ['actbar', 'week', 'cur', 'shelfGrid', 'signin', 'recSec'];
+const SHELF_SECTIONS = ['actbar', 'a2hs', 'week', 'cur', 'shelfGrid', 'signin', 'recSec'];
+/* ── R49 (Guy): Add to Home Screen — without it nobody finds the way
+   back. Android/Chrome: the real install prompt (captured below).
+   iOS Safari has no API — the card unfolds the two steps instead.
+   Dismiss sticks per browser; standalone mode never sees the card. ── */
+let A2HS_EV = null;
+const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const IN_APP = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ||
+  window.navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); A2HS_EV = e; paintA2HS(); });
+function a2hsDone() { try { return !!localStorage.getItem('pv_a2hs_done'); } catch (_) { return false; } }
+function paintA2HS() {
+  const el = $('a2hs');
+  if (!el) return;
+  const want = !!CTX && !IN_APP && !a2hsDone() && (IS_IOS || !!A2HS_EV);
+  if (want && el.hidden) track('a2hs_shown', { ios: IS_IOS });
+  el.hidden = !want;
+}
+$('a2hsGo').addEventListener('click', async () => {
+  track('a2hs_tap', { ios: IS_IOS });
+  if (A2HS_EV) {
+    const ev = A2HS_EV;
+    A2HS_EV = null;
+    ev.prompt();
+    try {
+      const r = await ev.userChoice;
+      if (r && r.outcome === 'accepted') {
+        try { localStorage.setItem('pv_a2hs_done', '1'); } catch (_) {}
+        $('a2hs').hidden = true;
+      }
+    } catch (_) {}
+    return;
+  }
+  if (IS_IOS) $('a2hs').classList.add('ios-open');
+});
+$('a2hsX').addEventListener('click', () => {
+  try { localStorage.setItem('pv_a2hs_done', '1'); } catch (_) {}
+  $('a2hs').hidden = true;
+  track('a2hs_dismiss', {});
+});
 function showShelf() {
   $('collView').hidden = true;
   SHELF_SECTIONS.forEach((id) => {

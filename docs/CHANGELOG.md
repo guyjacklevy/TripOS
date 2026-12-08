@@ -3,6 +3,22 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 8 Dec 2026 — Round 49: Guy's live-test notes — picks, purity, in-place, home screen
+Four fixes from Guy's fresh-account walkthrough. (1) **Your picks get
+their own door:** tap flags on a gift and the bar shows two buttons —
+amber "✓ Done — my 3" (continues to the Google claim) beside "Keep the
+other 113 — free". The confusing "see them on your shelf" link is gone.
+(2) **The momentum lane is pure:** "This week" counts only places saved
+by your own intent (own saves + adopted) — held gift places never
+appear there. (3) **Held collections unfold in place:** tapping a held
+lane expands it right beneath — areas, places, pass-it-on — no page
+jump, no back button; each row still opens its place sheet to adopt.
+And the "MORE" reveal on place details is now a real bordered button
+(app + gift). (4) **Add to Home Screen:** a dismissible card on the
+signed shelf — Android/Chrome gets the real install prompt, iOS unfolds
+the two Share-menu steps. Never shown inside the installed app. Events:
+gift_done, held_toggle, a2hs_shown/tap/dismiss.
+
 ## 7 Dec 2026 — Round 48: the momentum lane earns its slot
 Guy's two notes on "saved this week". (1) Honest taps: a place row in
 the lane now opens THAT place's sheet (chevron says so); only the

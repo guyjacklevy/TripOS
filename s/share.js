@@ -663,19 +663,21 @@ function renderGift(data, token) {
   const unkept = () => { const have = anonMap(); return slice().filter((p) => !have.has(String(p.id))); };
   const keptN = () => { const have = anonMap(); return places.filter((p) => have.has(String(p.id))).length; };
   const barFr = () => document.querySelector('#gKeepbar .g-fr');
-  const shelfLine = (pre) =>
-    pre + '<br><a href="/app/" class="gfShelf">SEE THEM ON YOUR SHELF \u2192</a>';
-  const wireShelf = () => {
-    const sh = document.querySelector('#gKeepbar .gfShelf');
-    if (sh) sh.addEventListener('click', () => seed(null));
-  };
+  const barInner = document.querySelector('#gKeepbar .inner');
+  const mine = $('gfMine');
+  /* R49 (Guy's test): tapped flags deserve their own door. Once anything
+     is kept, an amber "Done \u2014 my N" stands beside "keep the other X";
+     Done latches the bar into the claim. The old shelf-link is gone. */
+  let BAR_DONE = false;
   const claimState = () => {
+    barInner.classList.remove('two');
+    mine.hidden = true;
     btn.classList.remove('done');
     btn.classList.add('claim');
     btn.textContent = 'Make them yours \u2014 Google';
     btn.onclick = claim;
     const f = barFr();
-    if (f) { f.innerHTML = shelfLine('\u2713 ' + keptN() + ' KEPT \u2014 IN THIS BROWSER ONLY'); wireShelf(); }
+    if (f) f.innerHTML = '\u2713 ' + keptN() + ' KEPT \u2014 IN THIS<br>BROWSER ONLY';
   };
   const keepState = () => {
     const u = unkept();
@@ -698,15 +700,26 @@ function renderGift(data, token) {
       btn.textContent = '\u2713 Kept';
       setTimeout(paintBar, 900);
     };
-    const f = barFr();
-    if (f) {
-      f.innerHTML = k
-        ? shelfLine('\u2713 ' + k + ' KEPT \u00b7 FREE \u00b7 NO PASSWORD')
-        : 'FREE \u00b7 NO PASSWORD, EVER<br>ON YOUR LIST WHEN YOU OPEN PREVOYA';
-      wireShelf();
+    if (k) {
+      barInner.classList.add('two');
+      mine.hidden = false;
+      mine.textContent = '\u2713 Done \u2014 my ' + k;
+      mine.onclick = () => {
+        BAR_DONE = true;
+        try { window.pvTrack && window.pvTrack('gift_done', { t: token, n: k }); } catch (_) {}
+        paintBar();
+      };
+    } else {
+      barInner.classList.remove('two');
+      mine.hidden = true;
+      const f = barFr();
+      if (f) f.innerHTML = 'FREE \u00b7 NO PASSWORD, EVER<br>ON YOUR LIST WHEN YOU OPEN PREVOYA';
     }
   };
-  const paintBar = () => { if (unkept().length) keepState(); else claimState(); };
+  const paintBar = () => {
+    if (keptN() === 0) BAR_DONE = false;
+    if (BAR_DONE || !unkept().length) claimState(); else keepState();
+  };
   GIFT_BAR = paintBar;
   paintBar();
 
