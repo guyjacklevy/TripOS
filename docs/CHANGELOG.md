@@ -3,6 +3,20 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 8 Dec 2026 — Round 50: no dead ends, a worthy held room, the home-screen moment
+Guy's second walkthrough. (1) **The gift bar never dead-ends:** after
+keeping a slice you can keep roaming — the bar always offers the next
+keep (the filtered slice, or the rest of the gift) beside the amber
+"✓ My N — Google", until everything is kept. No latch, no stuck state.
+(2) **The unfolded held lane carries the gift's soul:** photo strip on
+top, the counts line, category chips that filter in place, verified
+ticks and the giver's lines on the rows — everything the gift page had,
+minus the screen jump. (3) **The home-screen card is dead** (Guy's
+call); in its place, the app's own bottom sheet appears once at arrival
+on a signed shelf: "Put Prevoya on your Home Screen" — Android fires
+the real install prompt, iPhone unfolds the two Share-menu steps.
+"Later" snoozes a week; adding retires it. Event: held_filter.
+
 ## 8 Dec 2026 — Round 49: Guy's live-test notes — picks, purity, in-place, home screen
 Four fixes from Guy's fresh-account walkthrough. (1) **Your picks get
 their own door:** tap flags on a gift and the bar shows two buttons —

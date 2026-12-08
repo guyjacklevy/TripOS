@@ -665,60 +665,64 @@ function renderGift(data, token) {
   const barFr = () => document.querySelector('#gKeepbar .g-fr');
   const barInner = document.querySelector('#gKeepbar .inner');
   const mine = $('gfMine');
-  /* R49 (Guy's test): tapped flags deserve their own door. Once anything
-     is kept, an amber "Done \u2014 my N" stands beside "keep the other X";
-     Done latches the bar into the claim. The old shelf-link is gone. */
-  let BAR_DONE = false;
-  const claimState = () => {
-    barInner.classList.remove('two');
-    mine.hidden = true;
-    btn.classList.remove('done');
-    btn.classList.add('claim');
-    btn.textContent = 'Make them yours \u2014 Google';
-    btn.onclick = claim;
-    const f = barFr();
-    if (f) f.innerHTML = '\u2713 ' + keptN() + ' KEPT \u2014 IN THIS<br>BROWSER ONLY';
+  /* \u2500\u2500 R50 (Guy's test): the bar NEVER dead-ends. Three states, no latch:
+     nothing kept \u2192 one dark keep (lens-aware); something kept and more
+     to keep \u2192 amber "\u2713 My N \u2014 Google" beside dark "Keep \u2026" (the lens
+     slice if it has unkept places, else the rest of the gift); all kept
+     \u2192 one amber claim. You can roam food \u2192 nightlife \u2192 flags and the
+     keep door follows; the claim door never leaves. \u2500\u2500 */
+  const unkeptAll = () => { const have = anonMap(); return places.filter((p) => !have.has(String(p.id))); };
+  const keepInto = (list, catLbl) => {
+    list.forEach((p) => anonToggle({
+      id: p.id, name: p.name, area: p.area, category: p.category, via: giftVia
+    }));
+    seed(null);
+    try { window.pvTrack && window.pvTrack('share_save_tap', { kind: 'list', n: list.length, t: token, cat: catLbl }); } catch (_) {}
+    document.querySelectorAll('#gChaps .gkp').forEach((x) => {
+      if (list.some((p) => String(p.id) === x.getAttribute('data-kp'))) x.classList.add('on');
+    });
+    /* instant \u2713 first, then the bar moves on (feedback rule) */
+    btn.classList.remove('claim');
+    btn.classList.add('done');
+    btn.textContent = '\u2713 Kept';
+    setTimeout(paintBar, 900);
   };
-  const keepState = () => {
-    const u = unkept();
+  const paintBar = () => {
     const k = keptN();
+    const uSlice = unkept();
+    const uAll = unkeptAll();
+    if (!uAll.length) {
+      /* everything kept \u2014 one door left */
+      barInner.classList.remove('two');
+      mine.hidden = true;
+      btn.classList.remove('done');
+      btn.classList.add('claim');
+      btn.textContent = 'Make them yours \u2014 Google';
+      btn.onclick = claim;
+      const f = barFr();
+      if (f) f.innerHTML = '\u2713 ' + k + ' KEPT \u2014 IN THIS<br>BROWSER ONLY';
+      return;
+    }
+    /* the keep door \u2014 the lens slice while it has unkept places, else the rest */
+    const useSlice = uSlice.length > 0;
+    const list = useSlice ? uSlice : uAll;
+    const catLbl = useSlice && GIFT_CAT ? GIFT_CAT : 'all';
     btn.classList.remove('done', 'claim');
-    btn.textContent = GIFT_CAT
-      ? 'Keep ' + GIFT_CAT + ' \u00b7 ' + u.length + (k ? ' more' : '') + ' \u2014 free'
-      : (k ? 'Keep the other ' + u.length + ' \u2014 free' : 'Keep all ' + u.length + ' \u2014 free');
-    btn.onclick = () => {
-      u.forEach((p) => anonToggle({
-        id: p.id, name: p.name, area: p.area, category: p.category, via: giftVia
-      }));
-      seed(null);
-      try { window.pvTrack && window.pvTrack('share_save_tap', { kind: 'list', n: u.length, t: token, cat: GIFT_CAT || 'all' }); } catch (_) {}
-      document.querySelectorAll('#gChaps .gkp').forEach((x) => {
-        if (u.some((p) => String(p.id) === x.getAttribute('data-kp'))) x.classList.add('on');
-      });
-      /* instant \u2713 first, then the bar moves on (feedback rule) */
-      btn.classList.add('done');
-      btn.textContent = '\u2713 Kept';
-      setTimeout(paintBar, 900);
-    };
+    btn.textContent = (useSlice && GIFT_CAT)
+      ? 'Keep ' + GIFT_CAT + ' \u00b7 ' + list.length + (k ? ' more' : '') + ' \u2014 free'
+      : (k ? 'Keep the other ' + list.length + ' \u2014 free' : 'Keep all ' + list.length + ' \u2014 free');
+    btn.onclick = () => keepInto(list, catLbl);
     if (k) {
       barInner.classList.add('two');
       mine.hidden = false;
-      mine.textContent = '\u2713 Done \u2014 my ' + k;
-      mine.onclick = () => {
-        BAR_DONE = true;
-        try { window.pvTrack && window.pvTrack('gift_done', { t: token, n: k }); } catch (_) {}
-        paintBar();
-      };
+      mine.textContent = '\u2713 My ' + k + ' \u2014 Google';
+      mine.onclick = claim;
     } else {
       barInner.classList.remove('two');
       mine.hidden = true;
       const f = barFr();
       if (f) f.innerHTML = 'FREE \u00b7 NO PASSWORD, EVER<br>ON YOUR LIST WHEN YOU OPEN PREVOYA';
     }
-  };
-  const paintBar = () => {
-    if (keptN() === 0) BAR_DONE = false;
-    if (BAR_DONE || !unkept().length) claimState(); else keepState();
   };
   GIFT_BAR = paintBar;
   paintBar();

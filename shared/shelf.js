@@ -379,14 +379,41 @@ async function bootSigned(user) {
 /* ── R46: the held lanes paint from CTX.groups so an adoption can repaint
    them live. Signed only — the anonymous shelf keeps its gift-page lanes. ── */
 const HELD_OPEN = new Set(); /* R49: which held lanes are unfolded */
+/* R50 (Guy): the unfolded lane carries the gift page's soul — the photo
+   strip, the counts, the category chips, the giver's lines — only the
+   screen jump is gone. */
 function heldXHTML(g) {
+  const covers = g.items.map((r) => {
+    const c = CTX.cmap.get(String(r.curated_place_id));
+    return c && c.photo_name;
+  }).filter(Boolean).slice(0, 3);
+  const strip = covers.length
+    ? '<div class="strip">' + covers.map((pn) =>
+        '<img alt="" data-pn="' + esc(pn) + '" src="' + esc(catSrc('explore')) + '">').join('') + '</div>'
+    : '';
+  const tally = new Map();
+  g.items.forEach((r) => {
+    const c = String(r.category || '').trim().toLowerCase();
+    if (c) tally.set(c, (tally.get(c) || 0) + 1);
+  });
+  const cats = [...tally.entries()].filter(([, cn]) => cn >= 2)
+    .sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const rail = cats.length >= 2
+    ? '<div class="cvrail heldrail">' +
+        '<button type="button" class="gcat on" data-hf="">All<i>' + g.items.length + '</i></button>' +
+        cats.map(([c, cn]) => '<button type="button" class="gcat" data-hf="' + esc(c) + '">' +
+          esc(c[0].toUpperCase() + c.slice(1)) + '<i>' + cn + '</i></button>').join('') + '</div>'
+    : '';
   const byArea = new Map();
   g.items.forEach((r) => {
     const a = String(r.area || '').trim() || 'Around';
     if (!byArea.has(a)) byArea.set(a, []);
     byArea.get(a).push(r);
   });
-  return '<button type="button" class="cvmore heldfwd" data-ht="' + esc(g.token) + '">⤳ Pass it on — ' + esc(g.giver || 'their') + '’s link</button>' +
+  return strip +
+    '<p class="cc heldct">' + g.items.length + ' PLACE' + (g.items.length === 1 ? '' : 'S') +
+      ' · FROM ' + esc(String(g.giver || 'A FRIEND').toUpperCase()) + ' — NOT YOURS YET</p>' +
+    rail +
     [...byArea.entries()].sort((a, b) => b[1].length - a[1].length).map(([area, items]) =>
       '<section class="cvarea"><h3>' + esc(area) + '</h3>' +
       '<p class="cc">' + items.length + ' PLACE' + (items.length === 1 ? '' : 'S') + '</p>' +
@@ -395,15 +422,17 @@ function heldXHTML(g) {
         const c = CTX.cmap.get(id);
         const pn = (c && c.photo_name) ? ' data-pn="' + esc(c.photo_name) + '"' : '';
         const fold = items.length > 4 && i >= 3 ? ' hidden data-hfold="1"' : '';
-        return '<div class="cvpl"' + fold + ' data-cpid="' + esc(id) + '" data-rid="' + esc(String(r.id)) + '">' +
+        return '<div class="cvpl"' + fold + ' data-cpid="' + esc(id) + '" data-rid="' + esc(String(r.id)) + '"' +
+          ' data-cat="' + esc(String(r.category || '').toLowerCase()) + '">' +
           '<img alt="" loading="lazy"' + pn + ' src="' + esc(catSrc(r.category)) + '">' +
-          '<span class="n">' + esc(r.name) +
+          '<span class="n">' + esc(r.name) + (c && c.verified ? ' <span class="pv">✓</span>' : '') +
             '<span>' + esc([String(r.category || '').toUpperCase(), String(r.area || '').toUpperCase()].filter(Boolean).join(' · ')) + '</span>' +
             (r.notes ? '<span class="cvq">“' + esc(r.notes) + '”</span>' : '') + '</span>' +
           '<span class="chev">›</span></div>';
       }).join('') +
       (items.length > 4 ? '<button type="button" class="cvmore heldmore">Show ' + (items.length - 3) + ' more in ' + esc(area) + ' ↓</button>' : '') +
-      '</section>').join('');
+      '</section>').join('') +
+    '<button type="button" class="cvmore heldfwd" data-ht="' + esc(g.token) + '">⤳ Pass it on — ' + esc(g.giver || 'their') + '’s link</button>';
 }
 function paintHeldLanes() {
   if (!CTX || !CTX.groups) return;
@@ -426,13 +455,36 @@ function paintHeldLanes() {
   resolveHeldPhotos();
 }
 function resolveHeldPhotos() {
+  /* visible rows first, strips included; two chunks of 16 */
   const names = [...document.querySelectorAll('#recRows img[data-pn]')]
+    .filter((i) => !i.closest('[hidden]'))
     .map((i) => i.getAttribute('data-pn')).filter(Boolean);
-  if (names.length) resolvePhotos(names.slice(0, 16)).then(applyPhotos);
+  if (!names.length) return;
+  resolvePhotos(names.slice(0, 16)).then(() => {
+    applyPhotos();
+    if (names.length > 16) resolvePhotos(names.slice(16, 32)).then(applyPhotos);
+  });
 }
 /* the held section's one delegate: unfold lanes, unfold areas, open
    place sheets, pass the gift on */
 $('recRows').addEventListener('click', async (e) => {
+  /* R50: the inline chips filter THIS unfolded lane, gift-page style */
+  const chip = e.target.closest('.gcat[data-hf]');
+  if (chip) {
+    const box = chip.closest('.heldx');
+    const f = chip.getAttribute('data-hf') || '';
+    box.querySelectorAll('.gcat').forEach((x) => x.classList.toggle('on', x === chip));
+    box.querySelectorAll('.cvpl[data-cpid]').forEach((row) => {
+      row.hidden = f ? row.getAttribute('data-cat') !== f : row.hasAttribute('data-hfold');
+    });
+    box.querySelectorAll('.heldmore').forEach((m) => { m.hidden = !!f; });
+    box.querySelectorAll('.cvarea').forEach((sec) => {
+      sec.hidden = !sec.querySelector('.cvpl:not([hidden])');
+    });
+    resolveHeldPhotos();
+    track('held_filter', { f: f || 'all' });
+    return;
+  }
   const fwd = e.target.closest('.heldfwd');
   if (fwd) {
     const tok = fwd.getAttribute('data-ht');
@@ -639,8 +691,8 @@ function render(m) {
   /* sign-in door for the anonymous */
   $('signin').hidden = m.signed;
 
-  /* R49: the home-screen nudge rides the signed shelf */
-  if (m.signed) paintA2HS(); else $('a2hs').hidden = true;
+  /* R50: the home-screen moment rides the signed arrival, as a sheet */
+  if (m.signed) maybeA2HS();
   /* received lanes — R46: signed shelves get HELD collections (in-shelf,
      the giver's name on the lane); the anonymous shelf keeps gift doors */
   if (m.signed) paintHeldLanes();
@@ -1966,25 +2018,40 @@ $('auCodeForm').addEventListener('submit', async (e) => {
    Your places of one destination, grouped by area with their marks,
    the collection's own gift door on top. Hash-routed (#c/<slug>) so
    back works and a save re-boot keeps the open view. ── */
-const SHELF_SECTIONS = ['actbar', 'a2hs', 'week', 'cur', 'shelfGrid', 'signin', 'recSec'];
-/* ── R49 (Guy): Add to Home Screen — without it nobody finds the way
-   back. Android/Chrome: the real install prompt (captured below).
-   iOS Safari has no API — the card unfolds the two steps instead.
-   Dismiss sticks per browser; standalone mode never sees the card. ── */
+const SHELF_SECTIONS = ['actbar', 'week', 'cur', 'shelfGrid', 'signin', 'recSec'];
+/* ── R50 (Guy killed the card): Add to Home Screen is a MOMENT, not
+   furniture — the app's own bottom sheet, once per session at arrival
+   on a signed shelf, never inside the installed app. "Later" snoozes a
+   week; adding (or Android's install event) retires it for good. ── */
 let A2HS_EV = null;
+let A2HS_SHOWN = false;
 const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const IN_APP = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ||
   window.navigator.standalone === true;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); A2HS_EV = e; paintA2HS(); });
-function a2hsDone() { try { return !!localStorage.getItem('pv_a2hs_done'); } catch (_) { return false; } }
-function paintA2HS() {
-  const el = $('a2hs');
-  if (!el) return;
-  const want = !!CTX && !IN_APP && !a2hsDone() && (IS_IOS || !!A2HS_EV);
-  if (want && el.hidden) track('a2hs_shown', { ios: IS_IOS });
-  el.hidden = !want;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); A2HS_EV = e; });
+window.addEventListener('appinstalled', () => {
+  try { localStorage.setItem('pv_a2hs_done', '1'); } catch (_) {}
+  $('a2Sh').classList.remove('on');
+});
+function a2hsEligible() {
+  try {
+    if (localStorage.getItem('pv_a2hs_done')) return false;
+    const snooze = +localStorage.getItem('pv_a2hs_snooze') || 0;
+    if (Date.now() - snooze < 7 * 864e5) return false;
+  } catch (_) {}
+  return true;
 }
-$('a2hsGo').addEventListener('click', async () => {
+function maybeA2HS() {
+  if (A2HS_SHOWN || !CTX || IN_APP) return;
+  if (!(IS_IOS || A2HS_EV)) return;
+  if (!a2hsEligible()) return;
+  A2HS_SHOWN = true;
+  setTimeout(() => {
+    $('a2Sh').classList.add('on');
+    track('a2hs_shown', { ios: IS_IOS });
+  }, 900);
+}
+$('a2Go').addEventListener('click', async () => {
   track('a2hs_tap', { ios: IS_IOS });
   if (A2HS_EV) {
     const ev = A2HS_EV;
@@ -1994,16 +2061,25 @@ $('a2hsGo').addEventListener('click', async () => {
       const r = await ev.userChoice;
       if (r && r.outcome === 'accepted') {
         try { localStorage.setItem('pv_a2hs_done', '1'); } catch (_) {}
-        $('a2hs').hidden = true;
       }
     } catch (_) {}
+    $('a2Sh').classList.remove('on');
     return;
   }
-  if (IS_IOS) $('a2hs').classList.add('ios-open');
+  if (IS_IOS) {
+    const st = $('a2Steps');
+    if (st.hidden) {
+      st.hidden = false;
+      $('a2Go').textContent = '✓ Got it';
+    } else {
+      try { localStorage.setItem('pv_a2hs_done', '1'); } catch (_) {}
+      $('a2Sh').classList.remove('on');
+    }
+  }
 });
-$('a2hsX').addEventListener('click', () => {
-  try { localStorage.setItem('pv_a2hs_done', '1'); } catch (_) {}
-  $('a2hs').hidden = true;
+$('a2Later').addEventListener('click', () => {
+  try { localStorage.setItem('pv_a2hs_snooze', String(Date.now())); } catch (_) {}
+  $('a2Sh').classList.remove('on');
   track('a2hs_dismiss', {});
 });
 function showShelf() {
