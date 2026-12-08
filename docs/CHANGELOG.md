@@ -3,6 +3,10 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 8 Dec 2026 — Round 50.1: held lanes lose the photo strip (Guy's call)
+The unfolded "Held for you" room keeps its chips, counts and row
+thumbnails — the three-cover photo strip on top is gone.
+
 ## 8 Dec 2026 — Round 50: no dead ends, a worthy held room, the home-screen moment
 Guy's second walkthrough. (1) **The gift bar never dead-ends:** after
 keeping a slice you can keep roaming — the bar always offers the next

@@ -383,14 +383,8 @@ const HELD_OPEN = new Set(); /* R49: which held lanes are unfolded */
    strip, the counts, the category chips, the giver's lines — only the
    screen jump is gone. */
 function heldXHTML(g) {
-  const covers = g.items.map((r) => {
-    const c = CTX.cmap.get(String(r.curated_place_id));
-    return c && c.photo_name;
-  }).filter(Boolean).slice(0, 3);
-  const strip = covers.length
-    ? '<div class="strip">' + covers.map((pn) =>
-        '<img alt="" data-pn="' + esc(pn) + '" src="' + esc(catSrc('explore')) + '">').join('') + '</div>'
-    : '';
+  /* R50.1 (Guy): no photo strip here — the chips and rows carry the room */
+  const strip = '';
   const tally = new Map();
   g.items.forEach((r) => {
     const c = String(r.category || '').trim().toLowerCase();
