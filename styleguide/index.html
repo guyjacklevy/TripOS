@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Prevoya · Styleguide</title>
+  <link rel="icon" href="/shared/brand/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=JetBrains+Mono:wght@500&family=Caveat:wght@600&display=swap">
+  <style>
+  /* ═══ STYLEGUIDE CHROME ONLY ═══
+     Component CSS is NOT written here — it is fetched at runtime from the
+     production pages (/app/ and /s/) and injected verbatim, so this page can
+     never drift from the shipped product. Spec: docs/DESIGN-SYSTEM.md */
+  .sgmain{max-width:430px;margin:0 auto;padding:24px 20px 120px}
+  .sghd{display:flex;align-items:center;gap:10px;padding-top:8px}
+  .sghd img{width:30px;height:30px}
+  .sghd h1{margin:0;font-size:1.35rem;font-weight:900;letter-spacing:-.01em}
+  .sgsub{font-family:'JetBrains Mono',monospace;font-size:.56rem;letter-spacing:.1em;color:#8a8676;margin:6px 0 0;line-height:1.8}
+  .sgsub a{color:#0d7a5e}
+  .sgs{margin-top:56px}
+  .sgs>h2{margin:0;font-size:1.05rem;font-weight:900;letter-spacing:-.01em;border-bottom:1px solid #e4ddcf;padding-bottom:8px}
+  .sgl{font-family:'JetBrains Mono',monospace;font-size:.54rem;letter-spacing:.1em;color:#b06c0a;margin:24px 0 0}
+  .sgc{font-family:'JetBrains Mono',monospace;font-size:.52rem;letter-spacing:.06em;color:#8a8676;margin:8px 0 0;line-height:1.8}
+  .sgc b{color:#0d7a5e;font-weight:500}
+  .sgdemo{margin-top:10px}
+  /* neutralize fixed/overlay positioning inside demos */
+  .sgdemo .bar,.sgdemo .dbar,.sgdemo .tabs,.sgdemo #gKeepbar,.sgdemo .gcats,.sgdemo .cvrail{position:static}
+  .sgdemo .tabs,.sgdemo #gKeepbar{border:1px solid #e4ddcf;border-radius:14px}
+  .sgdemo .bar,.sgdemo .dbar{border:1px solid #e4ddcf;border-radius:12px}
+  .sgdemo .shw{position:static;opacity:1;pointer-events:auto;background:transparent;display:block}
+  .sgdemo .sh{transform:none;max-height:none;border:1px solid #e4ddcf;border-radius:18px;box-shadow:0 10px 30px rgba(40,30,10,.14)}
+  .sgdemo .shtop{position:static;height:auto;margin-top:-26px}
+  /* token swatches */
+  .sw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .sw div{border:1px solid #e4ddcf;border-radius:11px;padding:9px 11px;background:#fff}
+  .sw i{display:block;height:30px;border-radius:7px;border:1px solid rgba(0,0,0,.06);font-style:normal}
+  .sw b{display:block;font-size:.74rem;font-weight:800;margin-top:7px}
+  .sw span{display:block;font-family:'JetBrains Mono',monospace;font-size:.52rem;color:#8a8676;margin-top:1px}
+  .sgload{min-height:50vh;display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono',monospace;font-size:.66rem;letter-spacing:.12em;color:#8a8676;animation:sgp 1.4s ease-in-out infinite}
+  @keyframes sgp{0%,100%{opacity:.45}50%{opacity:1}}
+  body{background:#faf6ee}
+  </style>
+</head>
+<body class="day">
+<div class="sgmain">
+  <header class="sghd">
+    <img src="/shared/brand/logo-mark.svg" alt="">
+    <h1>Prevoya Styleguide</h1>
+  </header>
+  <p class="sgsub">THE DAYLIGHT WORLD · EVERY COMPONENT RENDERS WITH THE LIVE PRODUCTION CSS, FETCHED FROM /app/ AND /s/ AT LOAD — IT CANNOT DRIFT.<br>FULL SPEC + RULES: <a href="https://github.com/guyjacklevy/TripOS/blob/main/docs/DESIGN-SYSTEM.md">docs/DESIGN-SYSTEM.md</a></p>
+
+  <div class="sgload" id="sgLoad">FETCHING LIVE STYLES…</div>
+
+  <div id="sgBody" hidden>
+
+  <!-- ═══ TOKENS ═══ -->
+  <section class="sgs">
+    <h2>Tokens — the daylight palette</h2>
+    <div class="sw" id="swatches"></div>
+    <p class="sgl">TYPE — THREE VOICES</p>
+    <div class="sgdemo">
+      <p style="font-size:1.25rem;font-weight:900;letter-spacing:-.01em;margin:0">Nunito 900 — headings</p>
+      <p style="font-weight:700;margin:6px 0 0;font-size:.9rem">Nunito 700 — the product's voice, body text.</p>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:.56rem;letter-spacing:.1em;color:#8a8676;margin:10px 0 0">JETBRAINS MONO 500 — THE CAPTION VOICE · COUNTS · TIMESTAMPS</p>
+      <p style="font-family:'Caveat',cursive;font-size:1.35rem;color:#19513f;margin:10px 0 0">Caveat 600 — a human's handwriting, never UI chrome</p>
+    </div>
+    <p class="sgc">SPACING <b>12 · 16 · 24 · 56</b> · RADIUS <b>999 PILLS · 11–16 CARDS · 18 SHEETS</b> · SHADOWS ALWAYS WARM <b>rgba(40,30,10,…)</b></p>
+  </section>
+
+  <!-- ═══ CHROME ═══ -->
+  <section class="sgs">
+    <h2>Chrome</h2>
+    <p class="sgl">TOP BAR — .bar (app) · GIFT BAR ADDS THE .dcta PILL</p>
+    <div class="sgdemo"><div class="bar">Prevoya</div></div>
+    <div class="sgdemo"><div class="dbar"><a>Prevoya</a><a class="dcta">Start your own — free</a></div></div>
+    <p class="sgl">BOTTOM TABS — .tabs</p>
+    <div class="sgdemo">
+      <nav class="tabs">
+        <button type="button" class="tb on"><i>▤</i>SHELF</button>
+        <button type="button" class="tb"><i>◔</i>TRIP</button>
+        <button type="button" class="tb"><i>☉</i>YOU</button>
+      </nav>
+    </div>
+    <p class="sgl">LOADING — .load · MONO PULSE, NEVER A SPINNER</p>
+    <div class="sgdemo"><div class="load" style="min-height:40px">OPENING YOUR SHELF…</div></div>
+  </section>
+
+  <!-- ═══ BUTTONS ═══ -->
+  <section class="sgs">
+    <h2>Buttons</h2>
+    <p class="sgl">PRIMARY DARK PILL — .g-keep / .gift / .mid · ONE PER VIEW</p>
+    <div class="sgdemo"><button type="button" class="g-keep">Keep all 43 — free</button></div>
+    <p class="sgl">STATES — .done (KEPT) · .claim (AMBER = THE GOOGLE DOOR)</p>
+    <div class="sgdemo" style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="g-keep done">✓ Kept</button>
+      <button type="button" class="g-keep claim">✓ My 7 — Google</button>
+    </div>
+    <p class="sgl">OUTLINE PILL — .mid2 / .g-maps</p>
+    <div class="sgdemo"><a class="g-maps">Open in Google Maps</a></div>
+    <p class="sgl">MONO OUTLINE PILL — .plink / .gsmore / .cp</p>
+    <div class="sgdemo" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button type="button" class="plink">prevoya.app/g/maya</button>
+      <button type="button" class="gsmore">MORE</button>
+    </div>
+    <p class="sgl">DASHED DOOR — .g-more / .cvmore</p>
+    <div class="sgdemo"><button type="button" class="g-more">All 43 places</button></div>
+    <p class="sgl">ACTION TILES — .actbar › .abtn (+.em)</p>
+    <div class="sgdemo">
+      <div class="actbar" style="margin-top:0">
+        <button type="button" class="abtn em"><b>⚑ Save a place</b><span>PASTE · PHOTOS · TYPE IT</span></button>
+        <button type="button" class="abtn"><b>⤴ Share</b><span>ONE LINK, PERSON TO PERSON</span></button>
+      </div>
+    </div>
+    <p class="sgl">PASS-ON BLOCK — .g-fwd</p>
+    <div class="sgdemo"><button type="button" class="g-fwd">⤳ Know someone going? Pass this gift on</button></div>
+  </section>
+
+  <!-- ═══ CHIPS ═══ -->
+  <section class="sgs">
+    <h2>Chips &amp; the guide rail</h2>
+    <p class="sgl">CATEGORY CHIPS — .gcats › .gcat (TAP TO TOGGLE)</p>
+    <div class="sgdemo">
+      <div class="gcats" style="margin-top:0">
+        <button type="button" class="gcat on" data-sg-chip>All <i>43</i></button>
+        <button type="button" class="gcat" data-sg-chip>Food <i>18</i></button>
+        <button type="button" class="gcat" data-sg-chip>Beach <i>9</i></button>
+        <button type="button" class="gcat" data-sg-chip>Nightlife <i>6</i></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ ROWS & CARDS ═══ -->
+  <section class="sgs">
+    <h2>Rows, cards, lanes</h2>
+    <p class="sgl">THE PLACE ROW — .g-pl · MARK + ONE-LINER + KEEP FLAG + CHEVRON</p>
+    <div class="sgdemo">
+      <div class="g-pl" style="margin-top:0">
+        <img src="/shared/img/cat-food.webp" alt="">
+        <div class="n">Warung Local <span class="s">ULUWATU · WARUNG</span><span class="gq">“order the grilled fish, trust me”</span></div>
+        <span class="mk">✓ BEEN</span>
+        <button type="button" class="gkp on" data-sg-chip>⚑</button>
+        <span class="chev">›</span>
+      </div>
+      <div class="g-pl">
+        <img src="/shared/img/cat-beach.webp" alt="">
+        <div class="n">Hidden Beach <span class="s">ULUWATU · BEACH</span></div>
+        <span class="mk w">♥ WORTH IT</span>
+        <button type="button" class="gkp" data-sg-chip>⚑</button>
+        <span class="chev">›</span>
+      </div>
+    </div>
+    <p class="sgc">MARKS VOCABULARY: <b>✓ BEEN</b> GREEN · <b>♥ WORTH IT</b> AMBER · <b>⚑ SAVED</b> SOFT</p>
+    <p class="sgl">MENU ROW — .svmenu › .svitem · ICON TILE + SENTENCE + CHEVRON</p>
+    <div class="sgdemo">
+      <div class="svmenu">
+        <button type="button" class="svitem"><i class="svic ic-ck">◉</i><span class="svtl"><b>Check in</b><span>You’re there now — GPS finds it</span></span><span class="svchev">›</span></button>
+        <button type="button" class="svitem"><i class="svic ic-ph">⌖</i><span class="svtl"><b>From your photos</b><span>They match where they were taken — nothing uploads</span></span><span class="svchev">›</span></button>
+        <button type="button" class="svitem"><i class="svic ic-gm">⌲</i><span class="svtl"><b>From Google Maps</b><span>Set up once — then Share → Prevoya</span></span><span class="svchev">›</span></button>
+      </div>
+    </div>
+    <p class="sgl">TOGGLE — .tgl (TAP)</p>
+    <div class="sgdemo">
+      <div class="svmenu">
+        <button type="button" class="svitem" data-sg-tgl><i class="svic ic-ck">⤴</i><span class="svtl"><b>On your public guide</b><span>Anyone with your link sees it</span></span><span class="tgl on"></span></button>
+      </div>
+    </div>
+    <p class="sgl">WEEK CARD — .week › .wsave ROWS</p>
+    <div class="sgdemo">
+      <div class="week" style="margin-top:0">
+        <div class="t"><b>This week</b><span>2 SAVED</span></div>
+        <div class="wsave" data-cpid><img src="/shared/img/cat-work.webp" alt=""><div class="n">Zest Café <span>CANGGU · CAFÉ</span></div><span class="ago">2D AGO</span><span class="chev">›</span></div>
+        <div class="wsave" data-cpid><img src="/shared/img/cat-wellness.webp" alt=""><div class="n">Jungle Spa <span>UBUD · WELLNESS</span></div><span class="ago">5D AGO</span><span class="chev">›</span></div>
+      </div>
+    </div>
+    <p class="sgl">CURRENT COLLECTION — .coll · GIFT PILL + ECHO COUNTS</p>
+    <div class="sgdemo">
+      <div class="coll" style="margin-top:0">
+        <div class="strip"><img src="/shared/img/bali-hero-1.jpg" alt=""><img src="/shared/img/bali-hero-2.jpg" alt=""><img src="/shared/img/bali-hero-3.jpg" alt=""></div>
+        <div class="bd">
+          <div class="tt"><b>Maya’s Bali</b><span class="opn">OPEN ›</span><span class="dt">NOV ’26</span></div>
+          <p class="mt">43 PLACES · 28 BEEN · 12 WORTH IT</p>
+          <div class="act">
+            <button type="button" class="gift">⤴ Gift it — one link</button>
+            <button type="button" class="echo"><b>12</b> OPENED · <b>7</b> TOOK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="sgl">SHELF COVERS — .grid › .gc (+ .rgb RECEIVED RING · .new TILE)</p>
+    <div class="sgdemo">
+      <div class="grid" style="margin-top:0">
+        <a class="gc"><img src="/shared/img/hero-bali.webp" alt=""><span class="sh"></span><span class="nm"><b>Maya’s Bali</b><span>43 PLACES</span><span class="gec">12 OPENED · 7 TOOK</span></span></a>
+        <a class="gc new"><span class="plus"><i>+</i>New collection<em>SAVE ANYWHERE ON EARTH</em></span></a>
+      </div>
+    </div>
+    <p class="sgl">HELD LANE — .sec “GIVEN TO YOU” › button.lane · UNFOLDS IN PLACE</p>
+    <div class="sgdemo">
+      <section class="sec" style="margin-top:0">
+        <h2>Given to you</h2>
+        <p class="cc">THEIR COLLECTIONS STAY THEIRS — TAKE WHAT YOU LOVE</p>
+        <button type="button" class="lane"><span class="rg"><i>S</i></span><span class="n">Sofia’s Bali<span>NOT YOURS YET · 12 PLACES</span></span><span class="chev">›</span></button>
+      </section>
+    </div>
+  </section>
+
+  <!-- ═══ SHEETS ═══ -->
+  <section class="sgs">
+    <h2>The bottom sheet</h2>
+    <p class="sgl">.shw › .sh — GRAB · STICKY ✕ · H3 · ONE GRAY SENTENCE · .mid</p>
+    <div class="sgdemo">
+      <div class="shw"><div class="sh">
+        <div class="grab"></div>
+        <div class="shtop"><button type="button" class="shclose" aria-label="close">✕</button></div>
+        <h3>Save a place</h3>
+        <p class="s">One gray sentence that speaks, not shouts.</p>
+        <form class="svform" onsubmit="return false"><input class="svin" type="search" placeholder="Name, or paste a Google Maps link…"><button class="svgo">Find</button></form>
+        <button type="button" class="mid">Primary action</button>
+      </div></div>
+    </div>
+    <p class="sgl">CURATED INFO BLOCK — .plinfo · WHY + GREEN FACTS + MORE</p>
+    <div class="sgdemo">
+      <div class="plinfo" style="margin-top:0">
+        <p class="plwhy">A clifftop warung the drivers keep to themselves — the sunset table costs the same as the plastic chairs.</p>
+        <p class="plfacts">~60K IDR · BEST AT SUNSET · CASH ONLY</p>
+        <button type="button" class="plmore">MORE</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ GIFT PAGE ═══ -->
+  <section class="sgs">
+    <h2>The gift page</h2>
+    <p class="sgl">HEADER — .g-from · GOLDEN AVATAR + MONO REASSURANCE</p>
+    <div class="sgdemo">
+      <header class="g-from">
+        <div class="g-ava">M</div>
+        <div><h1>Maya’s Bali</h1><p class="g-when">OPENS FREE · NO LOGIN</p></div>
+      </header>
+    </div>
+    <p class="sgl">THE NOTE — .g-note · THE GIVER’S HANDWRITING (CAVEAT)</p>
+    <div class="sgdemo"><div class="g-note" style="margin-top:0"><p>the ones with my photos — don’t skip those</p></div></div>
+    <p class="sgl">CONTENTS — .g-toc · DOTTED LEADERS TO GREEN COUNTS</p>
+    <div class="sgdemo">
+      <nav class="g-toc" style="margin-top:0">
+        <h2>What’s inside</h2>
+        <div><a>Uluwatu <span class="dots"></span><span class="n">14 PLACES</span></a>
+        <a>Canggu <span class="dots"></span><span class="n">18 PLACES</span></a>
+        <a>Ubud <span class="dots"></span><span class="n">11 PLACES</span></a></div>
+      </nav>
+    </div>
+    <p class="sgl">KEEP BAR — #gKeepbar · THE 3-STATE MACHINE (TAP TO CYCLE)</p>
+    <div class="sgdemo">
+      <div id="gKeepbar"><div class="inner" id="sgKbInner"></div></div>
+      <p class="sgc" id="sgKbCap"></p>
+    </div>
+  </section>
+
+  <!-- ═══ IDENTITY ═══ -->
+  <section class="sgs">
+    <h2>Identity &amp; indicators</h2>
+    <p class="sgl">AVATARS + THE PROFILE RING</p>
+    <div class="sgdemo" style="display:flex;gap:16px;align-items:center">
+      <div class="yring" style="margin:0"><b>M</b></div>
+      <div class="g-ava">M</div>
+      <div class="ava">M</div>
+    </div>
+    <p class="sgc">GOLDEN RADIAL AVATAR <b>#ffe9c4→#f0c06a</b> · RING <b>#f0c06a→#e2766a</b> · ECHO IS ALWAYS <b>COUNTS, NEVER NAMES</b></p>
+  </section>
+
+  <p class="sgc" style="margin-top:56px;text-align:center">PREVOYA · DAYLIGHT WORLD · SPEC: docs/DESIGN-SYSTEM.md · LIVE CSS FETCHED FROM /app/ + /s/</p>
+  </div>
+</div>
+
+<script>
+(async () => {
+  // Pull the production <style> blocks so this page can never drift.
+  const pull = async (url) => {
+    const t = await (await fetch(url, { cache: 'no-store' })).text();
+    const m = t.match(/<style>([\s\S]*?)<\/style>/);
+    return m ? m[1] : '';
+  };
+  try {
+    const [appCss, giftCss] = await Promise.all([pull('/app/'), pull('/s/')]);
+    const el = document.createElement('style');
+    el.textContent = appCss + '\n' + giftCss;
+    // re-insert styleguide chrome AFTER so demo overrides win
+    const chrome = document.querySelector('style');
+    document.head.appendChild(el);
+    document.head.appendChild(chrome.cloneNode(true));
+  } catch (e) { /* offline: demos render with fonts + layout only */ }
+  document.getElementById('sgLoad').hidden = true;
+  document.getElementById('sgBody').hidden = false;
+
+  // token swatches — read the LIVE values off the injected CSS
+  const vars = [
+    ['--paper', 'paper', 'page background'], ['--ink', 'ink', 'primary text'],
+    ['--dim', 'dim', 'secondary text'], ['--soft', 'soft', 'captions'],
+    ['--green', 'green', 'the accent'], ['--amber', 'amber', 'attention / claim'],
+    ['--line', 'line', 'borders'], ['--card', 'card', 'surfaces'],
+  ];
+  const cs = getComputedStyle(document.documentElement);
+  document.getElementById('swatches').innerHTML = vars.map(([v, n, r]) => {
+    const val = (cs.getPropertyValue(v) || '').trim() || '—';
+    return `<div><i style="background:${val}"></i><b>${n}</b><span>${val} · ${r}</span></div>`;
+  }).join('');
+  const extra = [['#1c1c18','button black','primary pills'],['#19513f','green ink','text on tints'],
+    ['#e9f6ee','green tint','notes · selected'],['#f0c06a','gift gold','avatars · rings']];
+  document.getElementById('swatches').insertAdjacentHTML('beforeend',
+    extra.map(([val, n, r]) => `<div><i style="background:${val}"></i><b>${n}</b><span>${val} · ${r}</span></div>`).join(''));
+
+  // chip / flag / toggle demos
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-sg-chip]');
+    if (c) c.classList.toggle('on');
+    const t = e.target.closest('[data-sg-tgl]');
+    if (t) t.querySelector('.tgl').classList.toggle('on');
+  });
+
+  // keep-bar 3-state demo — cycles on tap, mirrors paintBar() in s/share.js
+  const kb = document.getElementById('sgKbInner');
+  const cap = document.getElementById('sgKbCap');
+  const states = [
+    () => { kb.className = 'inner'; cap.textContent = 'STATE 1 · NOTHING KEPT — REASSURANCE + ONE LENS-AWARE KEEP';
+      kb.innerHTML = '<p class="g-fr">FREE · NO PASSWORD, EVER<br>ON YOUR LIST WHEN YOU OPEN PREVOYA</p><button type="button" class="g-keep">Keep all 43 — free</button>'; },
+    () => { kb.className = 'inner two'; cap.textContent = 'STATE 2 · SOME KEPT — AMBER CLAIM BESIDE THE NEXT KEEP (NEVER DEAD-ENDS)';
+      kb.innerHTML = '<p class="g-fr"></p><button type="button" class="g-keep claim">✓ My 7 — Google</button><button type="button" class="g-keep">Keep food · 18</button>'; },
+    () => { kb.className = 'inner'; cap.textContent = 'STATE 3 · ALL KEPT — ONE AMBER DOOR';
+      kb.innerHTML = '<p class="g-fr">FREE · NO PASSWORD, EVER<br>ON YOUR LIST WHEN YOU OPEN PREVOYA</p><button type="button" class="g-keep claim">Make them yours — Google</button>'; },
+  ];
+  let ks = 0; states[0]();
+  document.getElementById('gKeepbar').addEventListener('click', () => { ks = (ks + 1) % 3; states[ks](); });
+})();
+</script>
+</body>
+</html>

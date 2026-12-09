@@ -3,6 +3,15 @@
 *Newest first. Every ship adds an entry here; test steps live in the chat
 where the ship was reported. "Round" numbers match the decision board.*
 
+## 9 Dec 2026 — The design system: docs/DESIGN-SYSTEM.md + /styleguide/
+The whole app, broken down into its professional component library. The spec
+(tokens, fonts, the marks vocabulary, every component's anatomy + states +
+source, the laws, a capture/rebuild guide for content and video agents) lives
+in docs/DESIGN-SYSTEM.md. A live gallery at prevoya.app/styleguide/ renders
+every component with the production CSS fetched from /app/ and /s/ at load,
+so it can never drift. Sample data is Maya (persona rule). Standing rule:
+any round that changes a component updates the spec in the same ship.
+
 ## 8 Dec 2026 — Round 50.1: held lanes lose the photo strip (Guy's call)
 The unfolded "Held for you" room keeps its chips, counts and row
 thumbnails — the three-cover photo strip on top is gone.
