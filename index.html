@@ -152,6 +152,8 @@ html.js .cue{opacity:.9}
 .chips{display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;margin-top:24px;padding-bottom:4px;
   -webkit-overflow-scrolling:touch;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+/* phones swipe the chip row; a mouse can't — so on desktop the chips wrap instead of hiding off-edge */
+@media (min-width:640px){.chips{flex-wrap:wrap;overflow-x:visible}}
 .chips button{font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;border:1px solid var(--line);
   color:var(--soft);border-radius:999px;padding:11px 13px;background:var(--card);white-space:nowrap;flex:none;
   cursor:pointer;transition:color .15s ease,border-color .15s ease,background .15s ease}
