@@ -154,13 +154,16 @@ html.js .cue{opacity:.9}
 .chips::-webkit-scrollbar{display:none}
 /* phones swipe the chip row; a mouse can't — so on desktop the chips wrap instead of hiding off-edge */
 @media (min-width:640px){.chips{flex-wrap:wrap;overflow-x:visible}}
-/* desktop: demo artifacts sit centered in the column, like the gift + passport cards; headings and body copy stay left */
+/* desktop: every section centers on one axis — titles, copy, buttons and demo artifacts (phones keep the left-rail layout) */
 @media (min-width:640px){
+  .sec{text-align:center}
+  .sec>p{margin-inline:auto}
   .ask .chatf{margin-inline:auto}
   .ask .chips{justify-content:center}
   .ask .catrows{margin-inline:auto}
-  .ask .quiet,.galw+.quiet{text-align:center;margin-inline:auto}
   .galw{margin-inline:auto}
+  .chatf{text-align:left}   /* chat bubbles read as chat, not centered poetry */
+  .steps{text-align:left}   /* the numbered list keeps its rows readable */
 }
 .centered>p{margin-inline:auto}
 .chips button{font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;border:1px solid var(--line);
