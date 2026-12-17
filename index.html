@@ -154,6 +154,15 @@ html.js .cue{opacity:.9}
 .chips::-webkit-scrollbar{display:none}
 /* phones swipe the chip row; a mouse can't — so on desktop the chips wrap instead of hiding off-edge */
 @media (min-width:640px){.chips{flex-wrap:wrap;overflow-x:visible}}
+/* desktop: demo artifacts sit centered in the column, like the gift + passport cards; headings and body copy stay left */
+@media (min-width:640px){
+  .ask .chatf{margin-inline:auto}
+  .ask .chips{justify-content:center}
+  .ask .catrows{margin-inline:auto}
+  .ask .quiet,.galw+.quiet{text-align:center;margin-inline:auto}
+  .galw{margin-inline:auto}
+}
+.centered>p{margin-inline:auto}
 .chips button{font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;border:1px solid var(--line);
   color:var(--soft);border-radius:999px;padding:11px 13px;background:var(--card);white-space:nowrap;flex:none;
   cursor:pointer;transition:color .15s ease,border-color .15s ease,background .15s ease}
@@ -549,7 +558,7 @@ html:not(.js) .settle{position:static;transform:none;margin:26vh auto 0}
 </section>
 
 <section class="secw alt">
-<div class="sec">
+<div class="sec ask">
   <span class="kick an">FOR THE ONE WHO GETS ASKED</span>
   <h2 class="an" style="--d:.07s">“Where should we eat? Any gyms?” — answered in a minute.</h2>
   <div class="demo">
@@ -574,7 +583,7 @@ html:not(.js) .settle{position:static;transform:none;margin:26vh auto 0}
 </section>
 
 <section class="secw">
-<div class="sec" style="text-align:center">
+<div class="sec centered" style="text-align:center">
   <span class="kick an">YOUR SOCIAL PASSPORT</span>
   <h2 class="an" style="--d:.07s">One link. Everyone.</h2>
   <p class="an" style="--d:.14s;margin-left:auto;margin-right:auto">Not a private send — put it in your bio,
